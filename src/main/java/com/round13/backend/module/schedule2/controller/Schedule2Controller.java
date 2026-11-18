@@ -23,6 +23,12 @@ public class Schedule2Controller {
             @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to) {
         return service.list(id(auth), from, to);
     }
+    @GetMapping("/my-trainings")
+    public List<StudentTrainingSummary> listMine(Authentication auth,
+            @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to) {
+        return service.listForStudent(id(auth), from, to);
+    }
     @GetMapping("/trainings/{trainingId}")
     public TrainingDetail detail(Authentication auth, @PathVariable UUID trainingId) { return service.detail(id(auth), trainingId); }
     @PostMapping("/trainings")

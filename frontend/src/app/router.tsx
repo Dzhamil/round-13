@@ -1,5 +1,7 @@
 // frontend/src/app/router.tsx
 import type { ReactNode } from "react";
+import type { MeResponse } from "../shared/api/account.api";
+import { hasCoachRole } from "../shared/lib/roles";
 import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import { AuthGuard } from "./AuthGuard";
 import { AppShell } from "./AppShell";
@@ -40,7 +42,7 @@ type PrivateShellProps = {
     appearance?: AppShellAppearance;
     backgroundImage?: string;
     resolveBackgroundImage?: (pathname: string, search: string) => string;
-    children: ReactNode;
+    children: ReactNode | ((me: MeResponse) => ReactNode);
 };
 
 function PrivateShell({
@@ -58,14 +60,16 @@ function PrivateShell({
 
     return (
         <AuthGuard>
-            <AppShell
-                title={shellTitle}
-                contentVariant={contentVariant}
-                appearance={appearance}
-                backgroundImage={resolvedBackgroundImage}
-            >
-                {children}
-            </AppShell>
+            {(me) => (
+                <AppShell
+                    title={shellTitle}
+                    contentVariant={contentVariant}
+                    appearance={appearance}
+                    backgroundImage={resolvedBackgroundImage}
+                >
+                    {typeof children === "function" ? children(me) : children}
+                </AppShell>
+            )}
         </AuthGuard>
     );
 }
@@ -97,7 +101,7 @@ export const router = createBrowserRouter([
         handle: { backTo: "/" },
         element: (
             <PrivateShell shellTitle="Расписание 2.0" backgroundImage="/images/page-backgrounds/schedule-2.png">
-                <Schedule2Page />
+                {(me) => <Schedule2Page canManageAttendance={hasCoachRole(me)} />}
             </PrivateShell>
         ),
     },

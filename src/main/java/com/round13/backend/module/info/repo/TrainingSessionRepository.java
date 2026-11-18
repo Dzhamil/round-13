@@ -30,6 +30,23 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
     );
 
     @Query("""
+            select s from TrainingSessionEntity s
+            join fetch s.coach
+            where s.schedule2Enabled = true and s.sheetImportActive = true
+              and s.startTime >= :from and s.startTime < :to
+              and exists (
+                  select 1 from TrainingParticipantEntity p
+                  where p.session = s and p.user.id = :studentId
+              )
+            order by s.startTime asc
+            """)
+    List<TrainingSessionEntity> findSchedule2ByStudent(
+            @Param("studentId") UUID studentId,
+            @Param("from") OffsetDateTime from,
+            @Param("to") OffsetDateTime to
+    );
+
+    @Query("""
             select s from TrainingSessionEntity s left join fetch s.coach c
             where s.id = :id and s.schedule2Enabled = true and s.sheetImportActive = true
             """)

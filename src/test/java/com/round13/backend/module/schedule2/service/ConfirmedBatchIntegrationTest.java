@@ -78,6 +78,57 @@ class ConfirmedBatchIntegrationTest {
                 .satisfies(r -> assertThat(r.getTrainingTypes()).isEqualTo("PERSONAL"));
     }
 
+    @Test
+    void studentCalendarReturnsOnlyActiveSchedule2SessionsTheyAttend() {
+        var coach = user("COACH");
+        var anotherCoach = user("COACH");
+        var student = user("ATHLETE");
+        var otherStudent = user("ATHLETE");
+        var day = LocalDate.of(2026, 11, 18);
+        var midnight = day.atStartOfDay(ZoneId.of("Europe/Moscow")).toOffsetDateTime();
+        var early = trainingWithParticipant(anotherCoach, student, midnight, true, true);
+        var group = trainingWithParticipant(coach, student, midnight.plusHours(18), true, true);
+        addParticipant(group, otherStudent);
+        var other = trainingWithParticipant(coach, otherStudent, midnight.plusHours(20), true, true);
+        trainingWithParticipant(coach, student, midnight.plusHours(1), false, true);
+        trainingWithParticipant(coach, student, midnight.plusHours(2), true, false);
+        trainingWithParticipant(coach, student, midnight.minusSeconds(1), true, true);
+        trainingWithParticipant(coach, student, midnight.plusDays(1), true, true);
+        em.flush();
+        em.clear();
+
+        var statistics = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        assertThat(schedule.listForStudent(student.getId(), day, day))
+                .extracting(StudentTrainingSummary::id).containsExactly(early.getId(), group.getId());
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
+        assertThat(schedule.listForStudent(otherStudent.getId(), day, day))
+                .extracting(StudentTrainingSummary::id).containsExactly(group.getId(), other.getId());
+        assertThat(schedule.listForStudent(UUID.randomUUID(), day, day)).isEmpty();
+    }
+
+    private TrainingSessionEntity trainingWithParticipant(UserEntity coach, UserEntity participant,
+            OffsetDateTime start, boolean enabled, boolean active) {
+        var training = new TrainingSessionEntity();
+        training.setTitle("Calendar session");
+        training.setCoach(coach);
+        training.setType(TrainingType.GROUP);
+        training.setStartTime(start);
+        training.setDurationMinutes(60);
+        training.setSchedule2Enabled(enabled);
+        training.setSheetImportActive(active);
+        sessions.save(training);
+        addParticipant(training, participant);
+        return training;
+    }
+
+    private void addParticipant(TrainingSessionEntity training, UserEntity user) {
+        var participant = new TrainingParticipantEntity();
+        participant.setSession(training);
+        participant.setUser(user);
+        participants.save(participant);
+    }
+
     @Test void batchedTrainerOptionsPreserveCurrentDeletedUserFilters() {
         var visible = user("COACH");
         var deleted = user("COACH"); deleted.setStatus(UserStatus.DELETED);

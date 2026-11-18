@@ -12,6 +12,8 @@ import java.util.UUID;
 
 public final class Schedule2Dtos {
     private Schedule2Dtos() {}
+    public record StudentTrainingSummary(UUID id, String title, TrainingType type, OffsetDateTime startTime,
+                                         OffsetDateTime endTime, String timezone, String location, String trainerName) {}
     public record TrainingSummary(UUID id, String title, TrainingType type, OffsetDateTime startTime,
                                   OffsetDateTime endTime, String timezone, String location,
                                   UUID trainerId, String trainerName, int participantsCount, long version,

@@ -17,21 +17,34 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class Schedule2QueryService {
+    private static final ZoneId CALENDAR_ZONE = ZoneId.of("Europe/Moscow");
+
     private final TrainingSessionRepository sessionRepository;
     private final TrainingParticipantRepository participantRepository;
     private final ProfileRepository profileRepository;
 
     @Transactional(readOnly = true)
     public List<TrainingSummary> list(UUID trainerId, LocalDate from, LocalDate to) {
-        ZoneId zone = ZoneId.of("Europe/Moscow");
-        var sessions = sessionRepository.findSchedule2ByCoach(trainerId, from.atStartOfDay(zone).toOffsetDateTime(),
-                        to.plusDays(1).atStartOfDay(zone).toOffsetDateTime());
+        var sessions = sessionRepository.findSchedule2ByCoach(trainerId, startOfDay(from), startOfDay(to.plusDays(1)));
         if (sessions.isEmpty()) return List.of();
         Map<UUID, Long> counts = new HashMap<>();
         participantRepository.countBySessionIds(sessions.stream().map(TrainingSessionEntity::getId).toList())
                 .forEach(row -> counts.put((UUID) row[0], ((Number) row[1]).longValue()));
         var profiles = profiles(sessions.stream().map(s -> s.getCoach().getId()).toList());
         return sessions.stream().map(s -> summary(s, counts.getOrDefault(s.getId(), 0L).intValue(), profiles)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentTrainingSummary> listForStudent(UUID studentId, LocalDate from, LocalDate to) {
+        var sessions = sessionRepository.findSchedule2ByStudent(studentId, startOfDay(from), startOfDay(to.plusDays(1)));
+        var profiles = profiles(sessions.stream().map(s -> s.getCoach().getId()).toList());
+        return sessions.stream().map(s -> new StudentTrainingSummary(
+                s.getId(), s.getTitle(), s.getType(), s.getStartTime(), s.getEndTime(), s.getTimezone(), s.getLocation(),
+                profileName(s.getCoach(), profiles).orElse(s.getCoach().getNickname()))).toList();
+    }
+
+    private OffsetDateTime startOfDay(LocalDate date) {
+        return date.atStartOfDay(CALENDAR_ZONE).toOffsetDateTime();
     }
 
     @Transactional(readOnly = true)
@@ -69,12 +82,15 @@ public class Schedule2QueryService {
                 p.getAttendanceComment(), p.getAttendanceVersion());
     }
     private String name(UserEntity user, Map<UUID, ProfileEntity> profiles) {
+        return profileName(user, profiles).orElse(user.getPhone());
+    }
+    private Optional<String> profileName(UserEntity user, Map<UUID, ProfileEntity> profiles) {
         return Optional.ofNullable(profiles.get(user.getId())).map(p -> {
             List<String> parts = Arrays.asList(p.getSurname(), p.getFirstName(), p.getPatronymic()).stream()
                     .filter(Objects::nonNull).filter(v -> !v.isBlank()).toList();
             if (!parts.isEmpty()) return String.join(" ", parts);
-            return p.getFullName() == null ? user.getPhone() : p.getFullName();
-        }).orElse(user.getPhone());
+            return p.getFullName();
+        });
     }
     private Map<UUID, ProfileEntity> profiles(List<UUID> ids) {
         Map<UUID, ProfileEntity> profiles = new HashMap<>();

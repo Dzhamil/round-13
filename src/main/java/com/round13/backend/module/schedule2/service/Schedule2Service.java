@@ -30,6 +30,10 @@ public class Schedule2Service {
         return queries.list(trainerId, from, to);
     }
 
+    public List<StudentTrainingSummary> listForStudent(UUID studentId, LocalDate from, LocalDate to) {
+        return queries.listForStudent(studentId, from, to);
+    }
+
     public TrainingDetail detail(UUID trainerId, UUID trainingId) {
         return queries.detail(trainerId, trainingId);
     }
