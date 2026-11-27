@@ -119,7 +119,7 @@ export function EditProfileModal({ isOpen, onClose, current, onSaved }: Props) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Telegram-like: когда модалка открыта — фон не скроллится
+    // Когда модалка открыта, фон не скроллится.
     useEffect(() => {
         if (!isOpen) return;
 

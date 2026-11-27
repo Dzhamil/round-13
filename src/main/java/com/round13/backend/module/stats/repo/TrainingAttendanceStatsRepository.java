@@ -14,7 +14,7 @@ public interface TrainingAttendanceStatsRepository extends Repository<TrainingPa
     @Query("""
             select count(p) from TrainingParticipantEntity p join p.session s
             where p.user.id = :userId and p.attendanceStatus = :attendance
-              and s.schedule2Enabled = true and s.sheetImportActive = true
+              and s.schedule2Enabled = true and s.scheduleActive = true
               and timestampadd(minute, s.durationMinutes, s.startTime) <= :now
             """)
     long countCompleted(@Param("userId") UUID userId, @Param("attendance") AttendanceStatus attendance,

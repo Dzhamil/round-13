@@ -55,7 +55,6 @@ public class PanelUserLifecycleService {
         user.markDeleted(OffsetDateTime.now());
         user.setPermanentlyDeleted(true);
         user.setStatusBeforeBlock(null);
-        user.setTelegramUserId(null);
         user.setPhone(null);
         user.setNickname(null);
         user.setPasswordHash(null);

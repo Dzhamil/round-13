@@ -3,6 +3,78 @@
 .deliveryStatus { display: block; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
 .deliveryNew { color: #d1d5db; background: #272b34; }
 .deliverySynced { color: #b7f7cf; background: #163c2b; }
-.deliveryPending { color: #ffe6a6; background: #493b15; }
-.retry { margin: 12px 0; padding: 12px 18px; border-radius: 10px; border: 1px solid #d4ad4a; color: #ffe6a6; background: #493b15; cursor: pointer; }
-.retry:disabled { opacity: .55; cursor: wait; }
+
+.commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.commands > button { min-width: 0; font-size: 14px; line-height: 1.3; }
+.rosterTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.rosterTabs > button { min-height: 44px; padding: 8px; border: 1px solid #ffffff35; border-radius: 7px; background: #222; color: #fff; }
+.rosterTabs > button[aria-selected="true"] { background: #d62b24; }
+.command, .choiceList button, .choiceGrid button, .roster button {
+    min-height: 44px; padding: 8px 12px; border: 1px solid #ffffff35; border-radius: 7px;
+    color: #fff; background: #262626; overflow-wrap: anywhere;
+}
+.command { font-weight: 650; }
+.command:disabled, .choiceList button:disabled { opacity: .55; }
+.wizard { display: grid; gap: 14px; max-width: 540px; }
+.field {
+    display: block; width: 100%; box-sizing: border-box; margin-top: 6px; min-height: 45px;
+    padding: 9px 12px; background: #1d1d1d; color: #fff; border: 1px solid #ffffff35;
+    border-radius: 7px; font: inherit; color-scheme: dark;
+}
+.choiceGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.choiceGrid button { min-height: 72px; }
+.choiceList { display: grid; gap: 6px; max-height: 48vh; overflow-y: auto; margin: 10px 0; }
+.choiceList button { text-align: left; }
+.choiceList button[aria-pressed="true"] { border-color: #87cb9c; }
+.checkRow, .roster li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; min-height: 44px; background: #222; overflow-wrap: anywhere;
+}
+.checkRow input, .marks input { inline-size: 22px; block-size: 22px; flex: none; accent-color: #31955a; }
+.roster { padding: 0; margin: 0; display: grid; gap: 3px; }
+.marks { width: 100%; border-collapse: collapse; table-layout: fixed; background: #222; }
+.marks th, .marks td { padding: 8px 4px; border-bottom: 1px solid #ffffff25; text-align: center; overflow-wrap: anywhere; }
+.marks th:first-child { width: 40%; text-align: left; padding-left: 10px; }
+.marks td { padding: 4px; }
+.marks td label { display: grid; place-items: center; min-height: 40px; }
+.marks td .attendanceToggle { min-height: 56px; cursor: pointer; }
+.marks .attendanceToggle input {
+    appearance: none; box-sizing: border-box; display: grid; place-items: center;
+    inline-size: 100%; block-size: 56px; min-inline-size: 44px; margin: 0;
+    border: 2px solid #428c60; border-radius: 6px; background: #173c28;
+    color: #fff; cursor: pointer; touch-action: manipulation;
+}
+.attendanceToggle input::before {
+    content: ""; box-sizing: border-box; inline-size: 13px; block-size: 23px;
+    border: solid currentColor; border-width: 0 3px 3px 0;
+    transform: translateY(-3px) rotate(45deg); opacity: 0;
+}
+.attendanceToggle input:checked { background: #267b47; border-color: #64ca88; }
+.marks .paymentToggle input:not(:checked) { background: transparent; border-color: #ef7777; }
+.marks .paymentToggle input:not(:checked):enabled:hover { border-color: #ffb0b0; }
+.attendanceToggle input:checked::before { opacity: 1; }
+.attendanceToggle input:indeterminate::before {
+    inline-size: 24px; block-size: 0; border-width: 3px 0 0;
+    transform: none; opacity: 1;
+}
+.attendanceToggle input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.attendanceToggle input:enabled:hover { border-color: #9be5b5; }
+.attendanceToggle input:disabled { opacity: .45; cursor: not-allowed; }
+.bulkMarks { background: #2d2d2d; }
+.attendanceActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.attendanceActions > button { min-width: 0; }
+.attendanceSaved { color: #b7f7cf; margin-bottom: 0; }
+
+.requestBadge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 3px; box-sizing: border-box; border-radius: 50%; background: #ca2929; color: #fff; font-size: 12px; }
+.requestDot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #fa6464; }
+.roster .accessRequest { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; padding: 0; }
+.reviewDialog { width: min(420px, calc(100% - 48px)); box-sizing: border-box; max-height: 85dvh; overflow-y: auto; padding: 20px; border: 1px solid #666; border-radius: 8px; background: #222; color: #fff; overflow-wrap: anywhere; }
+.reviewDialog::backdrop { background: #000b; }
+.studentForm { display: grid; gap: 12px; }
+.studentForm label { display: grid; gap: 6px; min-width: 0; }
+.studentForm .field { box-sizing: border-box; width: 100%; min-width: 0; }
+.reviewDialog h2 { margin: 0 0 16px; font-size: 20px; }
+.reviewDialog a { color: #91caff; }
+.requestPurpose { display: block; margin-top: 4px; color: #ffaaa4; font-size: 13px; }
+.recoverySecret { display: block; padding: 12px 0; font-family: monospace; font-size: 20px; overflow-wrap: anywhere; user-select: all; }
+.reviewDialog > .back { display: block; margin-top: 12px; }

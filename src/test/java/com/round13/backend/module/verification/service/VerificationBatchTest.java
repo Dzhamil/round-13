@@ -93,7 +93,7 @@ class VerificationBatchTest {
     }
 
     @Test void trainerOptionsBatchOnlyEligibleUsersAndEmptyListsDoNotEnrich() {
-        var trainer = user("COACH"); var admin = user("ADMIN");
+        var trainer = user("COACH"); var admin = user("ADMIN"); admin.setTrainer(true);
         when(users.findAllWithRole()).thenReturn(List.of(trainer, user("ATHLETE"), admin));
         assertThat(service.trainers()).extracting(TrainerOption::id).containsExactly(trainer.getId(), admin.getId());
         verify(profiles).findByUserIdIn(List.of(trainer.getId(), admin.getId()));

@@ -36,11 +36,10 @@ public class MeResponse {
     @Schema(description = "Код роли", example = "ATHLETE")
     private String role;
 
+    private boolean trainer;
+
     @Schema(description = "Статус пользователя", example = "ACTIVE")
     private UserStatus status;
-
-    @Schema(description = "Telegram userId", example = "123456789")
-    private Long telegramUserId;
 
     @Schema(description = "ФИО")
     private String fullName;

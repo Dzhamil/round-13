@@ -1,7 +1,6 @@
 // frontend/src/app/router.tsx
 import type { ReactNode } from "react";
 import type { MeResponse } from "../shared/api/account.api";
-import { hasCoachRole } from "../shared/lib/roles";
 import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import { AuthGuard } from "./AuthGuard";
 import { AppShell } from "./AppShell";
@@ -10,7 +9,7 @@ import { AuthPage } from "../features/auth/ui/AuthPage";
 import { HomePage } from "../pages/home/HomePage";
 import { SchedulePage } from "../pages/schedule/SchedulePage";
 import { Schedule2Page } from "../pages/schedule2/Schedule2Page";
-import { ShopPage } from "../pages/shop/ui/pages/ShopPage/ShopPage";
+import { ShopUnavailable } from "../pages/shop/ShopUnavailable";
 import {
     ProfileBoxerPotentialCharacteristicPage,
     ProfileBoxerPotentialTestPage,
@@ -26,8 +25,6 @@ import {
     AboutPage,
     AboutRulesPage,
 } from "../pages/about/AboutPage";
-import { ShopItemPage } from "../pages/shop/ui/pages/ShopItemPage/ShopItemPage";
-import { ShopCategoryPage } from "../pages/shop/ui/pages/ShopCategoryPage/ShopCategoryPage";
 import AdminLoginPageContainer from "../pages/adminpanel/auth/ui/pages/AdminLoginPage.container";
 import AdminUsersPageContainer from "../pages/adminpanel/users/ui/pages/AdminUsersPage.container";
 import AdminErrorJournalPageContainer from "../pages/adminpanel/errorjournal/ui/pages/AdminErrorJournalPage.container";
@@ -37,7 +34,7 @@ import AdminGuard from "../pages/adminpanel/shared/ui/AdminGuard/AdminGuard";
 import { ClubMembersPage } from "../pages/members/ui/pages/ClubMembersPage";
 
 type PrivateShellProps = {
-    shellTitle?: string;
+    shellTitle?: string | ((me: MeResponse) => string);
     contentVariant?: AppShellContentVariant;
     appearance?: AppShellAppearance;
     backgroundImage?: string;
@@ -62,7 +59,7 @@ function PrivateShell({
         <AuthGuard>
             {(me) => (
                 <AppShell
-                    title={shellTitle}
+                    title={typeof shellTitle === "function" ? shellTitle(me) : shellTitle}
                     contentVariant={contentVariant}
                     appearance={appearance}
                     backgroundImage={resolvedBackgroundImage}
@@ -83,7 +80,7 @@ export const router = createBrowserRouter([
         path: "/",
         element: (
             <PrivateShell contentVariant="fullBleed" appearance="home">
-                <HomePage />
+                {(me) => <HomePage trainer={Boolean(me.trainer)} />}
             </PrivateShell>
         ),
     },
@@ -100,8 +97,8 @@ export const router = createBrowserRouter([
         path: "/schedule-2",
         handle: { backTo: "/" },
         element: (
-            <PrivateShell shellTitle="Расписание 2.0" backgroundImage="/images/page-backgrounds/schedule-2.png">
-                {(me) => <Schedule2Page canManageAttendance={hasCoachRole(me)} />}
+            <PrivateShell shellTitle={me => me.trainer ? "Тренерская" : "Расписание"} backgroundImage="/images/page-backgrounds/schedule-2.png">
+                {(me) => <Schedule2Page canManageAttendance={Boolean(me.trainer)} />}
             </PrivateShell>
         ),
     },
@@ -118,7 +115,7 @@ export const router = createBrowserRouter([
                     return "/images/page-backgrounds/shop.png";
                 }}
             >
-                <ShopPage />
+                <ShopUnavailable />
             </PrivateShell>
         ),
     },
@@ -221,7 +218,7 @@ export const router = createBrowserRouter([
         handle: { backTo: "/shop" },
         element: (
             <PrivateShell shellTitle="Магазин" backgroundImage="/images/page-backgrounds/shop.png">
-                <ShopItemPage />
+                <ShopUnavailable />
             </PrivateShell>
         ),
     },
@@ -230,7 +227,7 @@ export const router = createBrowserRouter([
         handle: { backTo: "/shop" },
         element: (
             <PrivateShell shellTitle="Магазин" backgroundImage="/images/page-backgrounds/merch.png">
-                <ShopCategoryPage />
+                <ShopUnavailable />
             </PrivateShell>
         ),
     },

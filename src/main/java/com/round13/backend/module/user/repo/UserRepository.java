@@ -3,7 +3,6 @@ package com.round13.backend.module.user.repo;
 
 import com.round13.backend.domain.UserEntity;
 import com.round13.backend.module.user.dto.UserProfileBundle;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Lock;
@@ -22,8 +21,7 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     /**
      * Возвращает пользователя по номеру телефона.
-     * Телефон больше не является основным идентификатором входа (Telegram WebApp auth),
-     * но может использоваться в админских сценариях/профиле/миграциях.
+     * Телефон используется для web-входа и профиля.
      */
     Optional<UserEntity> findByPhone(String phone);
 
@@ -96,22 +94,6 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
                   and u.permanentlyDeleted = false
             """)
     Optional<UserProfileBundle> findUserProfileBundle(@Param("id") UUID id);
-
-    /**
-     * SAFE вариант: берём top-1 по createdAt.
-     * Даже если в БД временно есть дубли (до миграции), метод не упадёт на multiple rows.
-     */
-    @EntityGraph(attributePaths = {"role"})
-    Optional<UserEntity> findTopByTelegramUserIdOrderByCreatedAtDesc(Long telegramUserId);
-
-    /** Locks all normalized matches so concurrent logins cannot steal a placeholder. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select u from UserEntity u join fetch u.role
-            where lower(trim(leading '@' from trim(u.nickname))) = :nickname
-            order by u.id
-            """)
-    List<UserEntity> findByNormalizedNicknameForUpdate(@Param("nickname") String nickname);
 
     @Query("""
         select r.code

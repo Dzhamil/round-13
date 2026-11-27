@@ -30,7 +30,7 @@ class AllUsersSheetSyncServiceTest {
         profile.setFullName("Legacy Name");
         row = mapper.map(user, profile, "trainer-id", "later");
         assertEquals("Surname First", row.get(3)); assertEquals("Да", row.get(7));
-        assertEquals("BLOCKED", row.get(9)); assertEquals("trainer-id", row.get(12));
+        assertEquals("BLOCKED", row.get(9)); assertEquals("trainer-id", row.get(11));
         profile.setSurname(null); profile.setFirstName(null);
         assertEquals("Legacy Name", mapper.map(user, profile, "", "now").get(3));
     }
@@ -49,6 +49,19 @@ class AllUsersSheetSyncServiceTest {
         assertEquals("updated", updated.values().get(1).get(6));
         assertEquals("+79991234567", updated.values().get(1).get(7));
         assertTrue(AllUsersSheetPlan.reconcile(Map.of(), previous).values().get(1).stream().allMatch(""::equals));
+    }
+    @Test void narrowerSchemaAlignsFieldsAndClearsTheTrailingOldColumn() {
+        var user = user("COACH");
+        var old = List.of(Collections.nCopies(17, "old"), Collections.nCopies(17, "old"));
+        var current = AllUsersSheetPlan.reconcile(Map.of(user.getId(), mapper.map(user, null, "trainer-id", "now")), old);
+        var headers = current.values().getFirst();
+        var row = current.values().get(1);
+        assertEquals(AllUsersSheetPlan.HEADERS.size(), mapper.map(user, null, "", "now").size() + 2);
+        assertEquals("trainer-id", row.get(headers.indexOf("Личный тренер / связанные тренеры")));
+        assertEquals("Синхронизирован", row.get(headers.indexOf("sync_status")));
+        assertEquals("now", row.get(headers.indexOf("synced_at")));
+        assertEquals("", headers.getLast());
+        assertEquals("", row.getLast());
     }
     @Test void usesExactPanelSourceIncludingSoftDeletedAndPropagatesFailure() {
         var spaces = mock(GoogleSheetSpaceRepository.class); var gateway = mock(GoogleSheetsGateway.class);

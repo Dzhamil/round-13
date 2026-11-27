@@ -38,6 +38,12 @@ public class RefreshTokenService {
      * Ищет refresh-токен по rawToken (через хэш).
      */
     @Transactional(readOnly = true)
+    public UUID findUserId(String rawToken) {
+        return refreshTokenRepository.findUserIdByTokenHash(tokenHashService.hash(rawToken))
+                .orElseThrow(() -> new BusinessException(ErrorCode.REFRESH_TOKEN_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
     public RefreshTokenEntity findByHash(String rawToken) {
         String hash = tokenHashService.hash(rawToken);
 

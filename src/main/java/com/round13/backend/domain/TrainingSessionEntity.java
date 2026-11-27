@@ -99,17 +99,20 @@ public class TrainingSessionEntity {
     @Column(name = "schedule2_enabled", nullable = false)
     private boolean schedule2Enabled;
 
-    @Column(name = "sheet_import_spreadsheet_id", length = 160)
-    private String sheetImportSpreadsheetId;
+    @Column(name = "schedule_series_id")
+    private UUID scheduleSeriesId;
 
-    @Column(name = "sheet_import_training_id")
-    private Integer sheetImportTrainingId;
+    @Column(name = "weekly_repeat_anchor", nullable = false)
+    private boolean weeklyRepeatAnchor;
 
-    @Column(name = "sheet_import_date")
-    private java.time.LocalDateTime sheetImportDate;
+    @Column(name = "price_per_person_kopecks")
+    private Long pricePerPersonKopecks;
 
-    @Column(name = "sheet_import_active", nullable = false)
-    private boolean sheetImportActive = true;
+    @Column(name = "sheet_projection_pending", nullable = false)
+    private boolean sheetProjectionPending;
+
+    @Column(name = "schedule_active", nullable = false)
+    private boolean scheduleActive = true;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "attendance_sheet_sync_status", nullable = false, length = 16)

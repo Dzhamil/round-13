@@ -1,0 +1,3 @@
+INSERT INTO roles (code)
+VALUES ('ATHLETE'), ('COACH'), ('ADMIN')
+ON CONFLICT (code) DO NOTHING;

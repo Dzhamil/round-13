@@ -7,7 +7,7 @@ public final class AllUsersSheetPlan {
     public static final String TITLE = "Все пользователи";
     public static final List<String> HEADERS = List.of("№", "user_id", "Фамилия", "Имя", "Отчество",
             "Отображаемое имя", "Ник", "Телефон", "Роль", "Тренер", "Админ", "Статус",
-            "Профиль заполнен / верификация профиля", "Telegram user id", "Личный тренер / связанные тренеры",
+            "Профиль заполнен / верификация профиля", "Личный тренер / связанные тренеры",
             "sync_status", "synced_at");
 
     private AllUsersSheetPlan() {}

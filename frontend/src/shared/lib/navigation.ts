@@ -1,5 +1,6 @@
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import { useLocation, useMatches, useNavigate } from "react-router-dom";
+import { PageBackContext } from "./PageBackAction";
 
 export type BackNavigationState = {
     backTo?: string;
@@ -62,6 +63,7 @@ function readCurrentRouteBackTo(matches: RouteMatch[]): string | undefined {
 }
 
 export function useBackNavigation(options: UseBackNavigationOptions = {}) {
+    const pageAction = useContext(PageBackContext)?.action;
     const navigate = useNavigate();
     const location = useLocation();
     const matches = useMatches();
@@ -75,15 +77,19 @@ export function useBackNavigation(options: UseBackNavigationOptions = {}) {
     });
 
     const navigateBack = useCallback(() => {
+        if (pageAction) {
+            if (!pageAction.disabled) pageAction.run();
+            return;
+        }
         if (!target) {
             return;
         }
 
         navigate(target, { replace: true });
-    }, [navigate, target]);
+    }, [navigate, target, pageAction]);
 
     return {
-        canNavigateBack: Boolean(target),
+        canNavigateBack: pageAction ? !pageAction.disabled : Boolean(target),
         navigateBack,
         target,
     };

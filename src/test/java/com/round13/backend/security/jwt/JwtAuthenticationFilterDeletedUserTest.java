@@ -50,6 +50,7 @@ class JwtAuthenticationFilterDeletedUserTest {
         when(jwtService.isAccessToken(claims)).thenReturn(true);
         when(jwtService.getUserId(claims)).thenReturn(userId);
         when(userRepository.findById(userId)).thenReturn(Optional.of(deletedUser));
+        when(jwtService.hasCredentialEpoch(claims, deletedUser.getCredentialEpoch())).thenReturn(true);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token);
@@ -78,6 +79,7 @@ class JwtAuthenticationFilterDeletedUserTest {
         when(jwtService.getUserId(claims)).thenReturn(userId);
         when(jwtService.getRoles(claims)).thenReturn(List.of("ROLE_ATHLETE"));
         when(userRepository.findById(userId)).thenReturn(Optional.of(activeUser));
+        when(jwtService.hasCredentialEpoch(claims, activeUser.getCredentialEpoch())).thenReturn(true);
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token);

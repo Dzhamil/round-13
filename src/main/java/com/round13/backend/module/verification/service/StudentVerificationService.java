@@ -29,7 +29,7 @@ public class StudentVerificationService {
     @Transactional(readOnly = true)
     public List<TrainerOption> trainers() {
         var trainers = userRepository.findAllWithRole().stream()
-                .filter(user -> Set.of("COACH", "ADMIN").contains(user.getRole().getCode())).toList();
+                .filter(user -> user.isTrainer() && !user.isBlocked() && !user.isDeleted()).toList();
         var profiles = profiles(trainers.stream().map(UserEntity::getId).toList());
         return trainers.stream()
                 .map(user -> new TrainerOption(user.getId(), displayName(user, profiles)))
@@ -95,7 +95,8 @@ public class StudentVerificationService {
 
     @Transactional
     public RequestResponse review(UUID trainerId, UUID requestId, ReviewRequest review) {
-        StudentVerificationRequestEntity entity = requestRepository.findById(requestId)
+        requireTrainer(trainerId);
+        StudentVerificationRequestEntity entity = requestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Заявка не найдена"));
         if (!entity.getTrainerId().equals(trainerId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Можно проверять только собственные заявки");
@@ -138,7 +139,7 @@ public class StudentVerificationService {
     }
 
     private void validateTrainer(UserEntity trainer) {
-        if (!Set.of("COACH", "ADMIN").contains(trainer.getRole().getCode())) {
+        if (!trainer.isTrainer() || trainer.isBlocked() || trainer.isDeleted()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Выбранный пользователь не является тренером");
         }
     }

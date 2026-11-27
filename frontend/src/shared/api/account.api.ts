@@ -20,9 +20,9 @@ export type MeResponse = {
     nickname?: string | null;
 
     role: string;
+    trainer?: boolean;
     status: string;
 
-    telegramUserId?: number | null;
 
     fullName?: string | null;
     surname?: string | null;

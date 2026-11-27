@@ -1,7 +1,8 @@
 package com.round13.backend.module.auth.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.round13.backend.module.auth.access.WebAccessService;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,8 +14,21 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class AuthTokensResponse {
+
+    public AuthTokensResponse(String accessToken, String refreshToken) {
+        this.accessToken = accessToken;
+        this.refreshToken = refreshToken;
+    }
+
+    public static AuthTokensResponse pending(WebAccessService.Started registration) {
+        var result = new AuthTokensResponse();
+        result.registration = registration;
+        return result;
+    }
+
+    private WebAccessService.Started registration;
 
     /**
      * JWT access token.

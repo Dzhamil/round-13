@@ -1,13 +1,11 @@
 package com.round13.backend.module.sheets.service;
 
-import com.round13.backend.module.sheets.model.TrainerSheet;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 
 @Component
 public class GoogleSheetDataParser {
-    private final TrainerSheetParser trainerSheetParser = new TrainerSheetParser();
 
     public record PersonRow(String name, String phone, boolean verified, String scheduleSheet, String userId) {
         public PersonRow(String name, String phone, boolean verified, String scheduleSheet) {
@@ -37,11 +35,6 @@ public class GoogleSheetDataParser {
                     row.value("личный лист", "лист расписания", "лист тренера", "schedule sheet"), row.value("user_id")));
         }
         return List.copyOf(result);
-    }
-
-    public TrainerSheet trainerSheet(
-            String trainerName, String sheetName, List<List<String>> values) {
-        return trainerSheetParser.parse(trainerName, sheetName, values);
     }
 
     private boolean yes(String value) { return Set.of("да", "yes", "true", "1").contains(normalize(value)); }

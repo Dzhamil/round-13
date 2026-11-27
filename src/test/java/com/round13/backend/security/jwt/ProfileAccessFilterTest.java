@@ -32,6 +32,7 @@ class ProfileAccessFilterTest {
         when(jwt.validateAndParse("token")).thenReturn(claims);
         when(jwt.isAccessToken(claims)).thenReturn(true);
         when(jwt.getUserId(claims)).thenReturn(user.getId());
+        when(jwt.hasCredentialEpoch(claims, user.getCredentialEpoch())).thenReturn(true);
         when(jwt.getRoles(claims)).thenReturn(List.of("ROLE_ATHLETE"));
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
         when(profiles.findByUserId(user.getId())).thenReturn(Optional.of(profile));
@@ -50,7 +51,7 @@ class ProfileAccessFilterTest {
 
     @ParameterizedTest
     @CsvSource({"GET,/api/account/me", "PATCH,/api/account/profile", "POST,/api/auth/refresh",
-            "POST,/api/auth/logout", "POST,/api/auth/login", "POST,/api/auth/telegram-login"})
+            "POST,/api/auth/logout", "POST,/api/auth/login"})
     void incompleteUserCanOnlyUseCompletionAndSessionEndpoints(String method, String path) throws Exception {
         assertRequest(method, path, 200);
     }

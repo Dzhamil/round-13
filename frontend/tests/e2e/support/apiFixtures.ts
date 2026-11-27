@@ -11,7 +11,6 @@ export const QA_USERS = {
         fullName: "QA Admin",
         role: "ADMIN",
         phone: "+79990000001",
-        telegramUserId: 900001,
         avatarUrl: "https://static.round13.local/qa-admin.png",
     },
     coach: {
@@ -20,7 +19,6 @@ export const QA_USERS = {
         fullName: "Иван Тренер",
         role: "COACH",
         phone: "+79990000002",
-        telegramUserId: 900002,
         avatarUrl: "https://static.round13.local/coach-ivan.png",
     },
     athlete: {
@@ -29,7 +27,6 @@ export const QA_USERS = {
         fullName: "Катя Атлет",
         role: "ATHLETE",
         phone: "+79990000003",
-        telegramUserId: 900003,
         avatarUrl: "https://static.round13.local/athlete-katya.png",
     },
 } as const;
@@ -414,7 +411,6 @@ export function meResponse(role: QaRole) {
         nickname: user.nickname,
         role: user.role,
         status: "ACTIVE",
-        telegramUserId: user.telegramUserId,
         fullName: user.fullName,
         ...completedProfileIdentityFixture,
         birthDate: "1995-01-01",

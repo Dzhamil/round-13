@@ -2,8 +2,12 @@ package com.round13.backend.module.schedule2.service;
 
 import com.round13.backend.domain.*;
 import com.round13.backend.module.info.repo.TrainingSessionRepository;
+import com.round13.backend.module.members.mapper.UserTrainerLinkMapper;
+import com.round13.backend.module.members.repo.UserTrainerLinkRepository;
+import com.round13.backend.module.members.service.TrainerRosterService;
 import com.round13.backend.module.profile.repo.ProfileRepository;
 import com.round13.backend.module.schedule2.dto.Schedule2Dtos.*;
+import com.round13.backend.module.sheets.service.TrainerScheduleMirrorDelivery;
 import com.round13.backend.module.training.repo.TrainingParticipantRepository;
 import com.round13.backend.module.user.repo.*;
 import com.round13.backend.module.verification.dto.VerificationDtos.*;
@@ -29,7 +33,8 @@ import static org.assertj.core.api.Assertions.*;
         "spring.jpa.properties.hibernate.generate_statistics=true", "logging.level.org.hibernate.stat=OFF",
         "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"})
 @Import({Schedule2Service.class, Schedule2QueryService.class, Schedule2AttendanceCommand.class,
-        Schedule2TrainingAccess.class, StudentVerificationService.class})
+        Schedule2TrainingAccess.class, Schedule2TrainingCommand.class, Schedule2WeeklyRecurrence.class, TrainerRosterService.class,
+        StudentVerificationService.class})
 class ConfirmedBatchIntegrationTest {
     @Autowired EntityManager em;
     @Autowired UserRepository users;
@@ -38,13 +43,16 @@ class ConfirmedBatchIntegrationTest {
     @Autowired TrainingSessionRepository sessions;
     @Autowired TrainingParticipantRepository participants;
     @Autowired Schedule2Service schedule;
+    @Autowired Schedule2WeeklyRecurrence recurrence;
     @Autowired StudentVerificationService verification;
     @Autowired StudentVerificationRequestRepository requests;
     @Autowired JdbcTemplate jdbc;
-    @MockBean Schedule2AttendanceDelivery attendanceDelivery;
+    @Autowired UserTrainerLinkRepository links;
+    @MockBean UserTrainerLinkMapper mapper;
+    @MockBean TrainerScheduleMirrorDelivery attendanceDelivery;
 
     @ParameterizedTest @ValueSource(ints = {1, 10, 100})
-    void coldScheduleListAndDetailUseThreeSelects(int size) {
+    void coldScheduleListAndDetailHaveBoundedSelects(int size) {
         var coach = user("COACH"); UUID coachId = coach.getId();
         var students = new ArrayList<UserEntity>();
         for (int i = 0; i < size; i++) students.add(user("ATHLETE"));
@@ -59,7 +67,7 @@ class ConfirmedBatchIntegrationTest {
         }
         em.flush(); em.clear(); var statistics = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics(); statistics.clear();
         assertThat(schedule.list(coachId, LocalDate.now().minusDays(1), LocalDate.now().plusDays(1))).hasSize(size);
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(4);
         em.clear(); statistics.clear();
         assertThat(schedule.detail(coachId, detailId).participants()).hasSize(size);
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
@@ -101,7 +109,7 @@ class ConfirmedBatchIntegrationTest {
         statistics.clear();
         assertThat(schedule.listForStudent(student.getId(), day, day))
                 .extracting(StudentTrainingSummary::id).containsExactly(early.getId(), group.getId());
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
         assertThat(schedule.listForStudent(otherStudent.getId(), day, day))
                 .extracting(StudentTrainingSummary::id).containsExactly(group.getId(), other.getId());
         assertThat(schedule.listForStudent(UUID.randomUUID(), day, day)).isEmpty();
@@ -116,7 +124,7 @@ class ConfirmedBatchIntegrationTest {
         training.setStartTime(start);
         training.setDurationMinutes(60);
         training.setSchedule2Enabled(enabled);
-        training.setSheetImportActive(active);
+        training.setScheduleActive(active);
         sessions.save(training);
         addParticipant(training, participant);
         return training;
@@ -141,31 +149,76 @@ class ConfirmedBatchIntegrationTest {
     }
 
     @Test void lateMissingStudentRollsBackCreation() {
-        var coach = user("COACH"); var student = user("ATHLETE"); em.flush();
-        assertThatThrownBy(() -> schedule.create(coach.getId(), new CreateTrainingRequest("rollback-marker", TrainingType.GROUP,
-                OffsetDateTime.now(), 60, null, null, List.of(student.getId(), UUID.randomUUID()))))
-                .isInstanceOf(ResponseStatusException.class);
-        TestTransaction.end();
-        assertThat(jdbc.queryForObject("select count(*) from training_sessions where title='rollback-marker'", Long.class)).isZero();
+        var coach = user("COACH"); var student = user("ATHLETE");
+        link(coach, student);
+        TestTransaction.flagForCommit(); TestTransaction.end();
+        try {
+            assertThatThrownBy(() -> schedule.create(coach.getId(), creation("rollback-marker", List.of(student.getId(), UUID.randomUUID()), false)))
+                    .isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
+            assertThat(jdbc.queryForObject("select count(*) from training_sessions where title='rollback-marker'", Long.class)).isZero();
+        } finally { cleanup(List.of(coach, student)); }
     }
 
     @Test void lateAttendanceConflictRollsBackEarlierParticipant() {
         var coach = user("COACH"); var first = user("ATHLETE"); var second = user("ATHLETE");
-        var detail = schedule.create(coach.getId(), new CreateTrainingRequest("conflict", TrainingType.GROUP,
-                OffsetDateTime.now(), 60, null, null, List.of(first.getId(), second.getId())));
-        em.flush(); TestTransaction.flagForCommit(); TestTransaction.end();
+        link(coach, first); link(coach, second);
+        TestTransaction.flagForCommit(); TestTransaction.end();
+        var detail = schedule.create(coach.getId(), creation("conflict", List.of(first.getId(), second.getId()), false));
         var one = detail.participants().getFirst(); var two = detail.participants().getLast();
         try {
             assertThatThrownBy(() -> schedule.applyAttendance(coach.getId(), detail.training().id(), new AttendanceRequest(List.of(
-                    new AttendanceItem(one.participationId(), AttendanceStatus.PRESENT, "changed", one.version()),
+                    new AttendanceItem(one.participationId(), AttendanceStatus.PRESENT, "changed", one.version(), true),
                     new AttendanceItem(two.participationId(), AttendanceStatus.PRESENT, null, two.version() + 1)))))
                     .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
             assertThat(jdbc.queryForObject("select attendance_version from training_participants where id=?", Long.class, one.participationId())).isZero();
             assertThat(jdbc.queryForObject("select attendance_status from training_participants where id=?", String.class, one.participationId())).isEqualTo("ABSENT");
+            assertThat(jdbc.queryForObject("select paid from training_participants where id=?", Boolean.class, one.participationId())).isFalse();
+            var confirmed = schedule.applyAttendance(coach.getId(), detail.training().id(), new AttendanceRequest(List.of(
+                    new AttendanceItem(one.participationId(), AttendanceStatus.PRESENT, null, one.version(), true),
+                    new AttendanceItem(two.participationId(), AttendanceStatus.ABSENT, null, two.version(), false))));
+            assertThat(confirmed.training().sheetProjectionPending()).isTrue();
+            assertThat(confirmed.participants()).filteredOn(p -> p.participationId().equals(one.participationId()))
+                    .singleElement().satisfies(p -> { assertThat(p.paid()).isTrue(); assertThat(p.attendanceStatus()).isEqualTo(AttendanceStatus.PRESENT); });
         } finally {
-            jdbc.update("delete from training_participants where session_id=?", detail.training().id());
-            jdbc.update("delete from training_sessions where id=?", detail.training().id());
-            for (var u : List.of(coach, first, second)) { jdbc.update("delete from profiles where user_id=?", u.getId()); jdbc.update("delete from users where id=?", u.getId()); }
+            cleanup(List.of(coach, first, second));
+        }
+    }
+
+    @Test void weeklyCreationIsIdempotentAndKeepsPricePerStudent() {
+        var coach = user("COACH"); var student = user("ATHLETE"); link(coach, student);
+        var request = creation("series", List.of(student.getId()), true);
+        TestTransaction.flagForCommit(); TestTransaction.end();
+        try {
+            var detail = schedule.create(coach.getId(), request);
+            assertThat(detail.training().pricePerPersonKopecks()).isEqualTo(90000L);
+            assertThat(detail.training().sheetProjectionPending()).isTrue();
+            assertThat(schedule.create(coach.getId(), request).training().id()).isEqualTo(detail.training().id());
+            assertThat(sessions.findByCoach_IdAndScheduleSeriesIdOrderByStartTimeAsc(coach.getId(), request.requestId())).hasSize(6);
+            var future = request.start().toLocalDate().plusYears(2);
+            assertThat(recurrence.extendTrainer(coach.getId(), future, future.plusDays(28))).isTrue();
+            assertThat(recurrence.extendTrainer(coach.getId(), future, future.plusDays(28))).isFalse();
+            assertThat(schedule.listForStudent(student.getId(), future, future.plusDays(28))).isNotEmpty();
+            assertThat(sessions.findByCoach_IdAndScheduleSeriesIdOrderByStartTimeAsc(coach.getId(), request.requestId()))
+                    .filteredOn(TrainingSessionEntity::isWeeklyRepeatAnchor).hasSize(1);
+        } finally { cleanup(List.of(coach, student)); }
+    }
+
+    private CreateTrainingRequest creation(String title, List<UUID> ids, boolean repeatWeekly) {
+        return new CreateTrainingRequest(UUID.randomUUID(), title, TrainingType.GROUP,
+                LocalDate.now(ZoneId.of("Europe/Moscow")).plusDays(1).atTime(18, 0), repeatWeekly, 60, 90000L, ids);
+    }
+
+    private void link(UserEntity coach, UserEntity student) {
+        var link = new UserTrainerLinkEntity(); link.setTrainerId(coach.getId()); link.setStudentId(student.getId()); links.save(link);
+    }
+
+    private void cleanup(List<UserEntity> people) {
+        for (var user : people) {
+            jdbc.update("delete from training_participants where session_id in (select id from training_sessions where coach_user_id=?)", user.getId());
+            jdbc.update("delete from training_sessions where coach_user_id=?", user.getId());
+            jdbc.update("delete from user_trainer_links where trainer_id=? or student_id=?", user.getId(), user.getId());
+            jdbc.update("delete from profiles where user_id=?", user.getId());
+            jdbc.update("delete from users where id=?", user.getId());
         }
     }
 

@@ -37,7 +37,7 @@ public class PanelManualUserService {
             throw new BusinessException(ErrorCode.PHONE_EXISTS);
         }
 
-        String nickname = trim(request.telegramNickname());
+        String nickname = trim(request.nickname());
         if (nickname != null && users.existsByNickname(nickname)) {
             throw new BusinessException(ErrorCode.NICKNAME_EXISTS);
         }

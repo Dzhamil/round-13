@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { completedProfileIdentityFixture } from "../tests/fixtures/profileIdentity";
 
-async function openHomeAs(page: Page, role: string): Promise<void> {
+async function openHomeAs(page: Page, role: string, trainer = role === "COACH"): Promise<void> {
     await page.route("**/api/**", async (route) => {
         const pathname = new URL(route.request().url()).pathname;
 
@@ -21,6 +21,7 @@ async function openHomeAs(page: Page, role: string): Promise<void> {
                 phone: "+79990000000",
                 nickname: "Schedule Tester",
                 role,
+                trainer,
                 status: "ACTIVE",
                 avatarUrl: "https://example.test/avatar.png",
                 gender: "MALE",
@@ -29,7 +30,7 @@ async function openHomeAs(page: Page, role: string): Promise<void> {
             }
             : pathname === "/api/events" || pathname === "/api/account/events"
                 || pathname === "/api/schedule2/trainings" || pathname === "/api/schedule2/my-trainings"
-                || pathname === "/api/verification/incoming"
+                || pathname === "/api/trainer/access-requests" || pathname === "/api/trainer/students/schedule-roster"
                 ? []
                 : {};
 
@@ -64,24 +65,25 @@ async function openHomeAs(page: Page, role: string): Promise<void> {
     });
 
     await page.goto("/");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
     await page.waitForFunction(() => document.querySelector("header") !== null);
 }
 
 for (const role of ["COACH", "ADMIN"]) {
     test(`${role} opens Schedule 2.0 from the radial menu`, async ({ page }) => {
-        await openHomeAs(page, role);
+        await openHomeAs(page, role, true);
 
         await expect(page.getByRole("link", { name: "Расписание 2.0", exact: true })).toHaveCount(0);
-        await expect(page.getByText("Расписание", { exact: true })).toBeVisible();
+        await expect(page.getByText("Тренерская", { exact: true })).toBeVisible();
         const segment = page.getByTestId("radial-menu-segment-2");
         await expect(segment).toBeVisible();
         // Click the label coordinates: the SVG path owns pointer events.
-        const label = await page.getByText("Расписание", { exact: true }).boundingBox();
+        const label = await page.getByText("Тренерская", { exact: true }).boundingBox();
         expect(label).not.toBeNull();
         await page.mouse.click(label!.x + label!.width / 2, label!.y + label!.height / 2);
 
         await expect(page).toHaveURL(/\/schedule-2$/);
-        await expect(page.getByRole("heading", { name: "Расписание 2.0" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Тренерская" })).toBeVisible();
         await expect(page.getByText("На этот день тренировок нет")).toBeVisible();
         await expect(page.getByRole("button", { name: /заявки/i })).toHaveCount(0);
     });
@@ -92,7 +94,7 @@ test("a student sees their own training in the day, week and month without train
     const trainerRequests: string[] = [];
     page.on("request", (request) => {
         const path = new URL(request.url()).pathname;
-        if (path.startsWith("/api/schedule2/trainings") || path === "/api/verification/incoming") {
+        if (path.startsWith("/api/schedule2/trainings") || path.startsWith("/api/trainer/")) {
             trainerRequests.push(path);
         }
     });
@@ -132,6 +134,7 @@ test("a student sees their own training in the day, week and month without train
 test("a student without trainings sees a successful empty calendar", async ({ page }) => {
     await openHomeAs(page, "ATHLETE");
     await page.goto("/schedule-2");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
 
     await expect(page.getByText("На этот день тренировок нет")).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
@@ -142,19 +145,33 @@ test("a loading failure is not displayed as an empty schedule", async ({ page })
     await page.route("**/api/schedule2/trainings?*", (route) =>
         route.fulfill({ status: 500, json: {} }));
     await page.goto("/schedule-2");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("Не удалось загрузить расписание");
     await expect(page.getByText("На этот день тренировок нет")).toHaveCount(0);
 });
 
-test("a trainer can still open pending student requests", async ({ page }) => {
+test("profile confirmation requests use My students and the common review dialog", async ({ page }) => {
     await openHomeAs(page, "COACH");
-    await page.route("**/api/verification/incoming", (route) => route.fulfill({
-        json: [{ id: "request-1", studentName: "Test Student", trainingTypes: ["GROUP"] }],
+    await page.route("**/api/trainer/access-requests", (route) => route.fulfill({
+        json: [{ id: "request-1", surname: "Test", firstName: "Student", patronymic: "",
+            phone: "+79990000001", purpose: "PROFILE_CONFIRMATION", status: "PENDING" }],
     }));
     await page.goto("/schedule-2");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
 
-    await expect(page.getByText("Мои ученики", { exact: false })).toHaveCount(0);
-    await page.getByRole("button", { name: "Заявки (1)" }).click();
-    await expect(page.getByText("Test Student")).toBeVisible();
+    await page.getByRole("button", { name: /Мои ученики/ }).click();
+    await page.getByRole("list", { name: "Заявки на подтверждение" }).getByRole("button", { name: /Test Student/ }).click();
+    await expect(page.getByRole("dialog")).toContainText("Test Student");
+    await expect(page.getByRole("dialog")).toContainText("+79990000001");
+});
+
+test("an administrator without the trainer flag sees Schedule, not the trainer room", async ({ page }) => {
+    await openHomeAs(page, "ADMIN", false);
+    await expect(page.getByText("Расписание", { exact: true })).toBeVisible();
+    await expect(page.getByText("Тренерская", { exact: true })).toHaveCount(0);
+    await page.goto("/schedule-2");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
+    await expect(page.getByRole("heading", { name: "Расписание", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Мои ученики|Создать тренировку/ })).toHaveCount(0);
 });

@@ -72,6 +72,7 @@ class PanelManualUserServiceTest {
         assertThat(response.issuedPassword()).isEqualTo("Temporary-123");
         verify(users).save(org.mockito.ArgumentMatchers.argThat(user ->
                 user.getPhone().equals("+79600563067")
+                        && user.getNickname().equals("musakas")
                         && user.getRole() == coach
                         && user.isTrainer() == "COACH".equals(roleCode)
                         && user.getStatus() == UserStatus.ACTIVE

@@ -140,7 +140,6 @@ class ProfileSaveIntegrationTest {
         UserEntity user = new UserEntity();
         user.setRole(role);
         user.setNickname("legacy_" + UUID.randomUUID());
-        user.setTelegramUserId(Math.abs(UUID.randomUUID().getMostSignificantBits()));
         user.setStatus(UserStatus.PROFILE_INCOMPLETE);
         return users.saveAndFlush(user).getId();
     }

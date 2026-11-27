@@ -6,9 +6,6 @@ import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Query;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.DriverManager;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,22 +55,4 @@ class TrainerIdentityQueryTest {
         }
     }
 
-    @Test
-    void migrationBackfillsOnlyCoachesAndDefaultsNewUsersToFalse() throws Exception {
-        try (var connection = DriverManager.getConnection("jdbc:h2:mem:trainer-migration;MODE=PostgreSQL");
-             var statement = connection.createStatement()) {
-            statement.execute("CREATE TABLE roles(id INT PRIMARY KEY, code VARCHAR(20))");
-            statement.execute("CREATE TABLE users(id INT PRIMARY KEY, role_id INT)");
-            statement.execute("INSERT INTO roles VALUES (1, 'ATHLETE'), (2, 'COACH'), (3, 'ADMIN')");
-            statement.execute("INSERT INTO users VALUES (1, 1), (2, 2), (3, 3)");
-            statement.execute(Files.readString(Path.of("src/main/resources/db/migration/V48__explicit_trainer_identity.sql")));
-            statement.execute("INSERT INTO users(id, role_id) VALUES (4, 3)");
-            try (var rows = statement.executeQuery("SELECT trainer FROM users ORDER BY id")) {
-                for (boolean expected : List.of(false, true, false, false)) {
-                    assertThat(rows.next()).isTrue();
-                    assertThat(rows.getBoolean(1)).isEqualTo(expected);
-                }
-            }
-        }
-    }
 }

@@ -5,8 +5,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
-import java.util.List;
-import com.round13.backend.module.sheets.model.TrainerSheet;
 
 public final class GoogleSheetDtos {
     private GoogleSheetDtos() {}
@@ -20,8 +18,5 @@ public final class GoogleSheetDtos {
                                 String serviceAccountEmail, String credentialsEnvVar, String accessDetails,
                                 boolean active, boolean credentialsAvailable) {}
     public record AccessTestResponse(boolean success, String message) {}
-    public record SyncResponse(int trainersRead, int participantsRead, int usersUpdated,
-                               int usersNotFound, List<TrainerSheet> trainerSheets, List<TrainerImportResult> imports) {}
-    public record TrainerImportResult(String trainer, String sheet, String status, String error,
-                                     int sessions, int participants, int retiredSessions, int removedParticipants) {}
+    public record SyncResponse(int trainersRead, int participantsRead, int usersUpdated, int usersNotFound) {}
 }

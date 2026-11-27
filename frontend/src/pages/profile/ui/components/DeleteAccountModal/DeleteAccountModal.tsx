@@ -43,7 +43,7 @@ export function DeleteAccountModal({
                 <ul style={s.list}>
                     <li style={s.item}>Аккаунт перестанет появляться в обычных списках участников и профилях.</li>
                     <li style={s.item}>История тренировок и заказов может остаться в клубных записях.</li>
-                    <li style={s.item}>Вход с тем же Telegram-аккаунтом не создаст новый профиль автоматически.</li>
+                    <li style={s.item}>После удаления вход в этот профиль будет недоступен.</li>
                 </ul>
 
                 <label style={s.checkboxLabel}>

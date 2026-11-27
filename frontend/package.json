@@ -16,7 +16,6 @@
     "verify:swipe-back": "playwright test e2e/swipe-back-navigation.spec.ts"
   },
   "dependencies": {
-    "@twa-dev/sdk": "^8.0.2",
     "axios": "^1.6.8",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

@@ -85,7 +85,7 @@ function splitLabel(label: string): { line1: string; line2?: string } {
     return { line1: trimmed };
 }
 
-export function RadialMenu() {
+export function RadialMenu({ trainer = false }: { trainer?: boolean }) {
     const navigate = useNavigate();
 
     const [pressedIndex, setPressedIndex] = useState<number | null>(null);
@@ -108,10 +108,10 @@ export function RadialMenu() {
                     w: CONTENT_W,
                     h: CONTENT_H,
                 },
-                labelLines: splitLabel(item.label),
+                labelLines: splitLabel(trainer && item.to === "/schedule-2" ? "Тренерская" : item.label),
             };
         });
-    }, []);
+    }, [trainer]);
 
     const activeIndex = pressedIndex ?? hoveredIndex;
 

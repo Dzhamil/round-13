@@ -74,7 +74,7 @@ class GoogleSheetsHttpGatewayTest {
         order.verify(client).requireSheet("Иванов Иван · 126457ca");
         order.verify(client).readRows("'Иванов Иван · 126457ca'!A:Z");
         order.verify(client).write(eq("'Иванов Иван · 126457ca'!A1"), argThat(rows ->
-                rows.size() == 7 && rows.get(5).contains("ID тренировки")), eq(RAW));
+                rows.size() == 3 && rows.get(2).contains("Стоимость за человека, ₽")), eq(RAW));
         order.verifyNoMoreInteractions();
     }
 

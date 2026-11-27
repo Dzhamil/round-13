@@ -20,8 +20,5 @@ public class StudentVerificationController {
     @PostMapping public List<RequestResponse> submit(Authentication auth, @Valid @RequestBody SubmitRequest request) {
         return service.submit(id(auth), request);
     }
-    @GetMapping("/incoming") public List<RequestResponse> incoming(Authentication auth) { return service.incoming(id(auth)); }
-    @PostMapping("/{requestId}/review") public RequestResponse review(Authentication auth, @PathVariable UUID requestId,
-            @RequestBody ReviewRequest request) { return service.review(id(auth), requestId, request); }
     private UUID id(Authentication auth) { return UUID.fromString(auth.getName()); }
 }

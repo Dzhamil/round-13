@@ -69,7 +69,9 @@ public class GoogleSheetsHttpGateway implements GoogleSheetsGateway {
         client.ensureSheet(title);
         var sheet = client.requireSheet(title);
         if (client.readRows(SheetRanges.exportColumns(title)).isEmpty()) {
-            client.write(SheetRanges.origin(title), trainerSpaceTemplate(trainerName), RAW);
+            var name = trainerName == null || trainerName.isBlank() ? "Тренер" : trainerName.trim();
+            client.write(SheetRanges.origin(title), TrainerScheduleSheetPlan.from(name, List.of(),
+                    java.util.Map.of(), ignored -> "").rows(), RAW);
         }
         return "https://docs.google.com/spreadsheets/d/" + space.getSpreadsheetId() + "/edit#gid=" + sheet.getSheetId();
     }
@@ -86,6 +88,12 @@ public class GoogleSheetsHttpGateway implements GoogleSheetsGateway {
         client.batchUpdate(SheetRequests.tableFormat(client.requireSheet(name), rows, columns, filterColumns));
     }
 
+    @Override
+    public void writeTrainerSchedule(GoogleSheetSpaceEntity space, String sheetName, TrainerScheduleSheetPlan plan) {
+        var client = clients.open(space);
+        TrainerScheduleSheetWriter.write(client, client.requireSheet(sheetName), space.getSpreadsheetId(), plan);
+    }
+
     private static String trainerSheetTitle(String trainerName, String userId) {
         String base = trainerName == null || trainerName.isBlank() ? "Тренер" : trainerName.trim();
         String suffix = " · " + userId.substring(0, Math.min(8, userId.length()));
@@ -97,16 +105,4 @@ public class GoogleSheetsHttpGateway implements GoogleSheetsGateway {
         return title.replaceAll("[\\\\/?*\\[\\]:]", " ").replaceAll("\\s+", " ").trim();
     }
 
-    private static List<List<Object>> trainerSpaceTemplate(String trainerName) {
-        String displayName = trainerName == null || trainerName.isBlank() ? "Тренер" : trainerName.trim();
-        return List.of(
-                List.of("", "Таблица тренера: " + displayName, "", "", "", ""),
-                List.of("", "", "", "", "", ""),
-                List.of("", "", "", "", "", ""),
-                List.of("", "Синхронизация", Boolean.FALSE, "", "", ""),
-                List.of("", "", "", "", "", ""),
-                List.of("", "ID тренировки", "Тип тренировки", "Название тренировки", "Длительность", "Детальная таблица"),
-                List.of("", "", "", "", "", "")
-        );
-    }
 }

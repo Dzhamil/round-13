@@ -41,7 +41,6 @@ class PanelUserLifecycleServiceTest {
         UserEntity user = user(UserStatus.ACTIVE);
         user.setPhone("+79991234567");
         user.setNickname("old_nick");
-        user.setTelegramUserId(123L);
         user.setPasswordHash("secret");
         user.setTrainer(true);
         RoleEntity athlete = new RoleEntity();
@@ -54,7 +53,6 @@ class PanelUserLifecycleServiceTest {
         assertThat(user.isDeleted()).isTrue();
         assertThat(user.isPermanentlyDeleted()).isTrue();
         assertThat(user.getDeletedAt()).isNotNull();
-        assertThat(user.getTelegramUserId()).isNull();
         assertThat(user.getPhone()).isNull();
         assertThat(user.getNickname()).isNull();
         assertThat(user.getPasswordHash()).isNull();

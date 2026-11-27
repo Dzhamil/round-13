@@ -10,12 +10,12 @@ type AppHeaderProps = {
 };
 
 export function AppHeader({ title, appearance = "default" }: AppHeaderProps) {
-    const { navigateBack } = useBackNavigation({ fallback: "/" });
+    const { navigateBack, canNavigateBack } = useBackNavigation({ fallback: "/" });
 
     return (
         <header style={appearance === "home" ? s.headerHome : s.header}>
             {title ? (
-                <button type="button" onClick={navigateBack} aria-label="Назад" style={s.backBtn}>
+                <button type="button" onClick={navigateBack} disabled={!canNavigateBack} aria-label="Назад" style={s.backBtn}>
                     ←
                 </button>
             ) : (

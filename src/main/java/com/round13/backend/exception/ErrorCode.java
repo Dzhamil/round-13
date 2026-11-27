@@ -11,24 +11,14 @@ import org.springframework.http.HttpStatus;
 @AllArgsConstructor
 public enum ErrorCode {
 
-    TELEGRAM_CONTACT_NOT_OWNED(
-            "Контакт должен принадлежать отправителю",
-            HttpStatus.FORBIDDEN
-    ),
-
-    TELEGRAM_ACCOUNT_ALREADY_LINKED(
-            "Аккаунт уже привязан к другому Telegram",
-            HttpStatus.CONFLICT
-    ),
-
-    TELEGRAM_RECOVERY_NOT_READY(
-            "Сначала подтвердите свой номер через Telegram",
-            HttpStatus.NOT_FOUND
-    ),
-
     PASSWORD_CONFIRMATION_MISMATCH(
             "Пароли не совпадают",
             HttpStatus.BAD_REQUEST
+    ),
+
+    PASSWORD_ALREADY_SET(
+            "Пароль уже установлен. Войдите с существующим паролем.",
+            HttpStatus.CONFLICT
     ),
 
     /**
@@ -53,14 +43,6 @@ public enum ErrorCode {
     INVALID_REFRESH_TOKEN(
             "Некорректный refresh-токен",
             HttpStatus.BAD_REQUEST
-    ),
-
-    /**
-     * Некорректные или поддельные данные Telegram initData.
-     */
-    INVALID_TELEGRAM_INIT_DATA(
-            "Некорректные данные Telegram",
-            HttpStatus.UNAUTHORIZED
     ),
 
     /**
@@ -184,11 +166,6 @@ public enum ErrorCode {
 
     PHONE_EXISTS(
             "Пользователь с таким телефоном уже существует",
-            HttpStatus.CONFLICT
-    ),
-
-    TELEGRAM_NICKNAME_CONFLICT(
-            "Не удалось связать Telegram-аккаунт: никнейм уже занят. Обратитесь в клуб.",
             HttpStatus.CONFLICT
     ),
 

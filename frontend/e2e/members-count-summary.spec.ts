@@ -5,8 +5,7 @@ import { installMockApi } from "../tests/e2e/support/mockApi";
 async function openMembers(page: Page) {
     await authAs(page, "coach");
     await installMockApi(page, { role: "coach" });
-    const hash = new URLSearchParams({ tgWebAppPlatform: "tdesktop", tgWebAppVersion: "8.0", tgWebAppData: "query_id=test&user=%7B%22id%22%3A123%7D&hash=test" });
-    await page.goto(`/members#${hash}`);
+    await page.goto("/members");
     await page.getByRole("button", { name: "Пропустить заставку" }).click();
     await expect(page.locator('[data-startup-splash="overlay"]')).toHaveCount(0);
 }
@@ -37,8 +36,7 @@ test("active tab counts include empty students and history, with no number while
         balanceAfter: 2, eventType: "ADJUSTMENT", createdByUserId: null,
         createdByName: null, createdAt: "2026-09-20T10:00:00Z",
     }] } }));
-    const hash = new URLSearchParams({ tgWebAppPlatform: "tdesktop", tgWebAppVersion: "8.0", tgWebAppData: "query_id=test&user=%7B%22id%22%3A123%7D&hash=test" });
-    await page.goto(`/members#${hash}`);
+    await page.goto("/members");
     await page.getByRole("button", { name: "Пропустить заставку" }).click();
     const summary = page.getByRole("status", { name: "Количество записей" });
     await expect(summary).toHaveText("Показано: 3");

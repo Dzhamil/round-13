@@ -94,7 +94,7 @@ export type ManualUserRequest = {
     firstName: string;
     patronymic: string;
     phone: string;
-    telegramNickname: string;
+    nickname: string;
     password?: string;
     generatePassword: boolean;
     roleCode: "ATHLETE" | "COACH" | "ADMIN";

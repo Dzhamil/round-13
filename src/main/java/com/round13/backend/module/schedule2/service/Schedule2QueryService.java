@@ -75,14 +75,16 @@ public class Schedule2QueryService {
     private TrainingSummary summary(TrainingSessionEntity s, int count, Map<UUID, ProfileEntity> profiles) {
         return new TrainingSummary(s.getId(), s.getTitle(), s.getType(), s.getStartTime(), s.getEndTime(), s.getTimezone(),
                 s.getLocation(), s.getCoach().getId(), name(s.getCoach(), profiles), count, s.getVersion(),
-                s.getAttendanceSheetSyncStatus(), s.getAttendanceSheetSyncAttemptedAt(), s.getAttendanceSheetSyncedAt());
+                s.getAttendanceSheetSyncStatus(), s.getAttendanceSheetSyncAttemptedAt(), s.getAttendanceSheetSyncedAt(),
+                s.getPricePerPersonKopecks(), s.isSheetProjectionPending());
     }
     private Participant participant(TrainingParticipantEntity p, Map<UUID, ProfileEntity> profiles) {
         return new Participant(p.getId(), p.getUser().getId(), name(p.getUser(), profiles), p.getAttendanceStatus(),
-                p.getAttendanceComment(), p.getAttendanceVersion());
+                p.getAttendanceComment(), p.getAttendanceVersion(), p.isPaid());
     }
     private String name(UserEntity user, Map<UUID, ProfileEntity> profiles) {
-        return profileName(user, profiles).orElse(user.getPhone());
+        return profileName(user, profiles).filter(value -> !value.isBlank()).orElseGet(() ->
+                user.getNickname() == null || user.getNickname().isBlank() ? "Участник" : user.getNickname());
     }
     private Optional<String> profileName(UserEntity user, Map<UUID, ProfileEntity> profiles) {
         return Optional.ofNullable(profiles.get(user.getId())).map(p -> {

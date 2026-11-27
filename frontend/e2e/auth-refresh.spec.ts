@@ -12,6 +12,8 @@ const renewedTokens = {
 };
 
 type RouteState = {
+    refreshFailed: boolean;
+    accountRequestsAfterFailedRefresh: number;
     accountRequests: number;
     accountAuthorizationHeaders: Array<string | undefined>;
     renewedAccountRequests: number;
@@ -85,12 +87,13 @@ async function installApiRoutes(
         loginReturnsUnauthorized?: boolean;
     },
 ): Promise<void> {
-    await page.route("**/api/**", async (route: Route) => {
+    await page.route(url => url.pathname.startsWith("/api/"), async (route: Route) => {
         const request = route.request();
         const pathname = new URL(request.url()).pathname;
 
         if (pathname === "/api/account/me") {
             state.accountRequests += 1;
+            if (state.refreshFailed) state.accountRequestsAfterFailedRefresh += 1;
             const authorization = request.headers().authorization;
             state.accountAuthorizationHeaders.push(authorization);
             if (authorization !== `Bearer ${renewedTokens.accessToken}`) {
@@ -108,6 +111,7 @@ async function installApiRoutes(
             expect(request.postDataJSON()).toEqual({ refreshToken: initialTokens.refreshToken });
 
             if (!options.refreshSucceeds) {
+                state.refreshFailed = true;
                 await route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
                 return;
             }
@@ -133,6 +137,8 @@ async function installApiRoutes(
 
 function createRouteState(): RouteState {
     return {
+        refreshFailed: false,
+        accountRequestsAfterFailedRefresh: 0,
         accountRequests: 0,
         accountAuthorizationHeaders: [],
         renewedAccountRequests: 0,
@@ -148,6 +154,7 @@ test("refreshes tokens and retries the protected request once after 401", async 
     await installApiRoutes(page, state, { refreshSucceeds: true });
 
     await page.goto("/rules");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
 
     await expect.poll(() => state.renewedAccountRequests).toBeGreaterThanOrEqual(1);
     expect(state.accountAuthorizationHeaders[0]).toBe(`Bearer ${initialTokens.accessToken}`);
@@ -164,10 +171,13 @@ test("clears tokens and redirects to auth when refresh fails", async ({ page }) 
     await installApiRoutes(page, state, { refreshSucceeds: false });
 
     await page.goto("/rules");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
 
-    await expect.poll(() => state.accountRequests).toBe(1);
+    await expect.poll(() => state.accountRequests).toBeGreaterThanOrEqual(1);
     await expect.poll(() => new URL(page.url()).pathname).toBe("/auth");
-    expect(state.accountRequests).toBe(1);
+    // StrictMode can mount twice; neither request may retry after refresh fails.
+    expect(state.accountRequestsAfterFailedRefresh).toBe(0);
+    expect(state.renewedAccountRequests).toBe(0);
     expect(state.refreshRequests).toBe(1);
     await expectStoredTokens(page, null);
 });
@@ -181,6 +191,7 @@ test("does not run refresh loop for web login 401", async ({ page }) => {
     });
 
     await page.goto("/auth");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
     const phoneInput = page.getByLabel("Телефон");
     await expect(phoneInput).toBeVisible();
     await phoneInput.fill("89393930920");

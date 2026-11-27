@@ -97,7 +97,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         UUID userId = jwtService.getUserId(claims);
-        AccessTokenDecision decision = resolveAccessTokenDecision(userId, request, response);
+        AccessTokenDecision decision = resolveAccessTokenDecision(userId, claims, request, response);
         if (decision == AccessTokenDecision.REJECTED) {
             return false;
         }
@@ -112,9 +112,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return true;
     }
 
-    private AccessTokenDecision resolveAccessTokenDecision(UUID userId, HttpServletRequest request, HttpServletResponse response) throws IOException {
+    private AccessTokenDecision resolveAccessTokenDecision(
+            UUID userId, Map<String, Object> claims, HttpServletRequest request, HttpServletResponse response
+    ) throws IOException {
         UserEntity user = userRepository.findById(userId).orElse(null);
-        if (user == null) {
+        if (user == null || !jwtService.hasCredentialEpoch(claims, user.getCredentialEpoch())) {
             return AccessTokenDecision.CONTINUE_WITHOUT_AUTHENTICATION;
         }
         if (!user.isDeleted() && !user.isBlocked()) {
@@ -138,7 +140,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || ("PATCH".equals(method) && "/api/account/profile".equals(path))
                 || ("POST".equals(method) && "/api/account/profile/avatar".equals(path))
                 || ("POST".equals(method) && java.util.Set.of(
-                        "/api/auth/login", "/api/auth/telegram-login", "/api/auth/telegram-recovery-login",
+                        "/api/auth/login",
                         "/api/auth/refresh", "/api/auth/logout").contains(path));
     }
 

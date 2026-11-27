@@ -8,6 +8,7 @@ import styles from "./AppShell.module.css";
 import { armAutoStartOnFirstGesture, playBackground } from "../shared/lib/menuAudio";
 import { useGlobalClickSound } from "../shared/lib/clickSound/useGlobalClickSound";
 import { useSwipeBackNavigation } from "../shared/lib/useSwipeBackNavigation";
+import { PageBackProvider } from "../shared/lib/PageBackAction";
 
 export type AppShellContentVariant = "default" | "fullBleed";
 export type AppShellAppearance = "default" | "home";
@@ -19,7 +20,11 @@ type AppShellProps = PropsWithChildren<{
     backgroundImage?: string;
 }>;
 
-export function AppShell({
+export function AppShell(props: AppShellProps) {
+    return <PageBackProvider><AppShellContent {...props} /></PageBackProvider>;
+}
+
+function AppShellContent({
     title,
     contentVariant = "default",
     appearance = "default",

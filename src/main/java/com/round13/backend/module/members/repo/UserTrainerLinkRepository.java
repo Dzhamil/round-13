@@ -15,6 +15,9 @@ public interface UserTrainerLinkRepository extends JpaRepository<UserTrainerLink
 
     boolean existsByTrainerIdAndStudentId(UUID trainerId, UUID studentId);
 
+    @Query("select l.studentId from UserTrainerLinkEntity l where l.trainerId = :trainerId")
+    java.util.List<UUID> findStudentIds(UUID trainerId);
+
     Optional<UserTrainerLinkEntity> findByTrainerIdAndStudentId(UUID trainerId, UUID studentId);
 
     java.util.List<UserTrainerLinkEntity> findByStudentIdAndRemainingTrainingsGreaterThanOrderByCreatedAtDesc(

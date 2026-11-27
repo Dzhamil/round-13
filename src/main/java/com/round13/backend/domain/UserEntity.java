@@ -69,9 +69,6 @@ public class UserEntity {
     @Column(name = "status", nullable = false, length = STATUS_MAX_LENGTH)
     private UserStatus status;
 
-    @Column(name = "telegram_user_id", unique = true)
-    private Long telegramUserId;
-
     /**
      * Телефон верифицирован тренером или админом.
      */
@@ -80,6 +77,9 @@ public class UserEntity {
 
     @Column(name = "phone_hidden", nullable = false)
     private boolean phoneHidden;
+
+    @Column(name = "credential_epoch", nullable = false)
+    private long credentialEpoch;
 
     @Version
     @Column(name = "version", nullable = false)

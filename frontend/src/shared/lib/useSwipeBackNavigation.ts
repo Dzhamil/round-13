@@ -93,10 +93,10 @@ function isSwipeBackGesture(start: SwipeStart, event: PointerEvent): boolean {
 
 export function useSwipeBackNavigation(): void {
     const location = useLocation();
-    const { navigateBack, target } = useBackNavigation();
+    const { navigateBack, canNavigateBack } = useBackNavigation();
 
     useEffect(() => {
-        if (!target || isSuppressedRoute(location.pathname)) {
+        if (!canNavigateBack || isSuppressedRoute(location.pathname)) {
             return;
         }
 
@@ -148,5 +148,5 @@ export function useSwipeBackNavigation(): void {
             window.removeEventListener("pointerup", onPointerUp, listenerOptions);
             window.removeEventListener("pointercancel", onPointerCancel, listenerOptions);
         };
-    }, [location.pathname, navigateBack, target]);
+    }, [location.pathname, navigateBack, canNavigateBack]);
 }

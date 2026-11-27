@@ -8,7 +8,6 @@ import com.round13.backend.domain.UserStatus;
 import com.round13.backend.exception.BusinessException;
 import com.round13.backend.exception.ErrorCode;
 import com.round13.backend.module.user.repo.UserRepository;
-import com.round13.backend.module.user.service.UserService;
 import com.round13.backend.security.JwtService;
 import org.junit.jupiter.api.Test;
 
@@ -28,15 +27,13 @@ class AuthServiceDeletedUserTest {
     private final UserRepository userRepository = mock(UserRepository.class);
     private final JwtService jwtService = mock(JwtService.class);
     private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
-    private final UserService userService = mock(UserService.class);
     private final AuthService authService = new AuthService(
             userRepository,
             jwtService,
             refreshTokenService,
-            userService,
-            null,
             null, new RussianPhoneNormalizer(),
-            mock(ProfileAccessService.class)
+            mock(ProfileAccessService.class), mock(com.round13.backend.module.auth.access.WebAccessService.class),
+            mock(com.round13.backend.module.auth.access.AccessRateLimiter.class)
     );
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -52,7 +49,8 @@ class AuthServiceDeletedUserTest {
         refreshToken.setRevoked(false);
 
         when(refreshTokenService.findByHash(rawRefreshToken)).thenReturn(refreshToken);
-        when(userRepository.findByIdWithRole(userId)).thenReturn(Optional.of(deletedUser));
+        when(refreshTokenService.findUserId(rawRefreshToken)).thenReturn(userId);
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(deletedUser));
 
         assertThatThrownBy(() -> authService.refresh(rawRefreshToken))
                 .isInstanceOfSatisfying(BusinessException.class, ex ->

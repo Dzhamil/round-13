@@ -11,7 +11,7 @@ import { useHomePulse } from "./model/useHomePulse";
  * Главная страница.
  * Главный экран клуба: колесо навигации и живая строка актуальных событий.
  */
-export function HomePage() {
+export function HomePage({ trainer = false }: { trainer?: boolean }) {
     const { items, isLoading, error, reload } = useHomePulse();
 
     const [verificationRequired, setVerificationRequired] = useState(false);
@@ -40,7 +40,7 @@ export function HomePage() {
                 data-testid="home-background"
             />
             <div className={styles.menuPanel} data-testid="home-menu-content">
-                <RadialMenu />
+                <RadialMenu trainer={trainer} />
                 <div className={styles.actions}>
                     {verificationRequired && (
                         <Link className={`${styles.actionButton} ${styles.verificationButton}`} to="/profile?verify=1">

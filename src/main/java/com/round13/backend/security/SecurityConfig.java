@@ -39,8 +39,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_DOCUMENTATION_ENDPOINTS = {"/swagger-ui/**", "/v3/api-docs/**", "/actuator/**"};
     private static final String[] STATIC_PANEL_ENDPOINTS = {"/admin/**", "/panel/**"};
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
-            "/api/auth/telegram-diagnostics", "/api/auth/telegram-login", "/api/auth/telegram-recovery-login", "/api/auth/telegram-link",
-            "/api/auth/telegram-contact-webhook", "/api/auth/login", "/api/auth/refresh"
+            "/api/auth/entry", "/api/auth/login", "/api/auth/refresh", "/api/auth/first-password"
     };
     private static final String[] PUBLIC_SHOP_ENDPOINTS = {"/api/shop/categories/**", "/api/shop/products/**"};
 
@@ -171,8 +170,11 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_DOCUMENTATION_ENDPOINTS).permitAll()
                 // ping
                 .requestMatchers(HttpMethod.GET, "/api/ping").permitAll()
-                // telegram / auth
+                // web authentication
                 .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
+                .requestMatchers("/api/auth/registration", "/api/auth/registration/**").permitAll()
+                .requestMatchers("/api/auth/password-recovery", "/api/auth/password-recovery/**").permitAll()
+                .requestMatchers("/api/trainer/access-requests", "/api/trainer/access-requests/**").hasAnyRole(COACH_OR_ADMIN_ROLES)
                 // панель должна отдаваться как статика
                 .requestMatchers(HttpMethod.GET, STATIC_PANEL_ENDPOINTS).permitAll()
                 .requestMatchers(HttpMethod.GET, "/uploads/avatars/**").permitAll()
@@ -197,8 +199,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/trainer/students/**").hasAnyRole(COACH_OR_ADMIN_ROLES)
                 .requestMatchers(HttpMethod.GET, "/api/schedule2/my-trainings").authenticated()
                 .requestMatchers("/api/schedule2/**").hasAnyRole(COACH_OR_ADMIN_ROLES)
-                .requestMatchers(HttpMethod.GET, "/api/verification/incoming").hasAnyRole(COACH_OR_ADMIN_ROLES)
-                .requestMatchers(HttpMethod.POST, "/api/verification/*/review").hasAnyRole(COACH_OR_ADMIN_ROLES)
 
                 // админка
                 .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()

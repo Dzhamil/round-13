@@ -33,6 +33,7 @@ import java.util.UUID;
 public class JwtService {
 
     private static final String CLAIM_ISSUED_AT = "iat";
+    private static final String CLAIM_CREDENTIAL_EPOCH = "credentialEpoch";
     private static final String CLAIM_ROLES = "roles";
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final String TOKEN_PART_SEPARATOR = ".";
@@ -67,14 +68,14 @@ public class JwtService {
      * Генерирует access токен пользователя.
      */
     public String generateAccessToken(String userId, List<String> roles) {
-        return generateToken(userId, roles, TOKEN_TYPE_ACCESS, accessTtl);
+        return generateToken(userId, roles, TOKEN_TYPE_ACCESS, accessTtl, null);
     }
 
     /**
      * Генерирует refresh токен пользователя.
      */
     public String generateRefreshToken(String userId, List<String> roles) {
-        return generateToken(userId, roles, TOKEN_TYPE_REFRESH, refreshTtl);
+        return generateToken(userId, roles, TOKEN_TYPE_REFRESH, refreshTtl, null);
     }
 
     /**
@@ -137,7 +138,16 @@ public class JwtService {
         return TOKEN_TYPE_REFRESH.equals(claims.get(CLAIM_TOKEN_TYPE));
     }
 
-    private String generateToken(String userId, List<String> roles, String type, Duration ttl) {
+    public String generateUserAccessToken(UUID userId, List<String> roles, long credentialEpoch) {
+        return generateToken(userId.toString(), roles, TOKEN_TYPE_ACCESS, accessTtl, credentialEpoch);
+    }
+
+    public boolean hasCredentialEpoch(Map<String, Object> claims, long expected) {
+        Object epoch = claims.get(CLAIM_CREDENTIAL_EPOCH);
+        return (epoch instanceof Integer || epoch instanceof Long) && ((Number) epoch).longValue() == expected;
+    }
+
+    private String generateToken(String userId, List<String> roles, String type, Duration ttl, Long credentialEpoch) {
         Instant now = CLOCK.instant();
 
         Map<String, Object> claims = new LinkedHashMap<>();
@@ -147,6 +157,9 @@ public class JwtService {
         claims.put(CLAIM_EXPIRATION, now.plus(ttl).getEpochSecond());
         claims.put(CLAIM_TOKEN_TYPE, type);
         claims.put(CLAIM_ROLES, roles == null ? List.of() : roles);
+        if (credentialEpoch != null) {
+            claims.put(CLAIM_CREDENTIAL_EPOCH, credentialEpoch);
+        }
 
         String header = JwtTokenFormatUtils.base64UrlEncodeString(JWT_HEADER_JSON);
         String payload = JwtTokenFormatUtils.base64UrlEncodeString(JwtTokenFormatUtils.writeMapToJson(claims));

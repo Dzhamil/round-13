@@ -28,6 +28,10 @@ public interface TrainingParticipantRepository extends JpaRepository<TrainingPar
     /**
      * Найти участников по списку тренировок.
      */
+    @Query("""
+            select p from TrainingParticipantEntity p join fetch p.user
+            where p.session.id in :sessionIds order by p.createdAt, p.id
+            """)
     List<TrainingParticipantEntity> findBySession_IdIn(Collection<UUID> sessionIds);
 
     @Query("""

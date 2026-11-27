@@ -3,9 +3,7 @@ package com.round13.backend.module.sheets.service;
 import com.round13.backend.domain.GoogleSheetSpaceEntity;
 import com.round13.backend.domain.UserEntity;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
-import com.round13.backend.module.sheets.model.TrainerSheet;
 import com.round13.backend.module.sheets.dto.GoogleSheetDtos.SyncResponse;
-import com.round13.backend.module.sheets.dto.GoogleSheetDtos.TrainerImportResult;
 import com.round13.backend.module.sheets.repo.GoogleSheetSpaceRepository;
 import com.round13.backend.module.user.repo.UserRepository;
 import com.round13.backend.shared.phone.RussianPhoneNormalizer;
@@ -25,57 +23,14 @@ public class GoogleSheetSyncService {
     private final GoogleSheetDataParser parser;
     private final UserRepository userRepository;
     private final RussianPhoneNormalizer phoneNormalizer;
-    private final TrainerSheetImportService importer;
 
+    @Transactional
     public SyncResponse syncActive() {
         GoogleSheetSpaceEntity space = activeSpace();
         List<GoogleSheetDataParser.PersonRow> trainers = parser.activeTrainers(gateway.readRows(space, "'Тренеры'!A:Z"));
         List<GoogleSheetDataParser.PersonRow> participants = parser.people(gateway.readRows(space, "'Участники'!A:Z"));
-        List<TrainerSheet> trainerSheets = new ArrayList<>();
-        List<TrainerImportResult> imports = new ArrayList<>();
-        Set<String> identities = new HashSet<>();
-        for (var trainer : trainers) {
-            String sheetName = trainer.scheduleSheet().isBlank() ? trainer.name() : trainer.scheduleSheet();
-            try {
-                String identity = trainer.userId().isBlank()
-                        ? phoneNormalizer.normalize(trainer.phone()).orElse(trainer.phone()) : trainer.userId();
-                if (!identities.add(identity)) throw new IllegalArgumentException("Повторная активная строка тренера");
-                var result = importer.importSheet(space.getId(), trainer);
-                if (result.sheet() != null) trainerSheets.add(result.sheet());
-                var count = result.counts();
-                imports.add(new TrainerImportResult(
-                        trainer.name(), result.sheetName(), result.status(), null,
-                        count == null ? 0 : count.sessions(), count == null ? 0 : count.participants(),
-                        count == null ? 0 : count.retiredSessions(), count == null ? 0 : count.removedParticipants()));
-            } catch (RuntimeException ex) {
-                imports.add(new TrainerImportResult(
-                        trainer.name(), sheetName, "ERROR", ex.getMessage(), 0, 0, 0, 0));
-            }
-        }
         UpdateCount count = updateVerification(concat(trainers, participants));
-        return new SyncResponse(trainers.size(), participants.size(), count.updated(), count.notFound(),
-                List.copyOf(trainerSheets), List.copyOf(imports));
-    }
-
-    /** Reads the structured schedules without changing users, trainings or Google Sheets. */
-    @Transactional(readOnly = true)
-    public List<TrainerSheet> readTrainerSheets() {
-        GoogleSheetSpaceEntity space = activeSpace();
-        return readTrainerSheets(space, parser.activeTrainers(gateway.readRows(space, "'Тренеры'!A:Z")));
-    }
-
-    private List<TrainerSheet> readTrainerSheets(GoogleSheetSpaceEntity space,
-                                                List<GoogleSheetDataParser.PersonRow> trainers) {
-        List<TrainerSheet> result = new ArrayList<>();
-        for (GoogleSheetDataParser.PersonRow trainer : trainers) {
-            String sheetName = trainer.scheduleSheet().isBlank() ? trainer.name() : trainer.scheduleSheet();
-            if (sheetName.isBlank()) continue;
-            var sheetId = TrainerSheetReference.sheetId(sheetName, space.getSpreadsheetId());
-            if (sheetId.isPresent()) sheetName = gateway.sheetTitleById(space, sheetId.getAsInt());
-            // A sheet-only A1 range includes dates beyond column Z and escapes embedded apostrophes.
-            result.add(parser.trainerSheet(trainer.name(), sheetName, gateway.readRows(space, quoted(sheetName))));
-        }
-        return List.copyOf(result);
+        return new SyncResponse(trainers.size(), participants.size(), count.updated(), count.notFound());
     }
 
     private UpdateCount updateVerification(List<GoogleSheetDataParser.PersonRow> people) {
@@ -122,6 +77,5 @@ public class GoogleSheetSyncService {
                                                           List<GoogleSheetDataParser.PersonRow> second) {
         List<GoogleSheetDataParser.PersonRow> result = new ArrayList<>(first); result.addAll(second); return result;
     }
-    private String quoted(String sheetName) { return "'" + sheetName.replace("'", "''") + "'"; }
     private record UpdateCount(int updated, int notFound) {}
 }

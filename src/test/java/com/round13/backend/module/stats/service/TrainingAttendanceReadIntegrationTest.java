@@ -75,7 +75,7 @@ class TrainingAttendanceReadIntegrationTest {
                                                     boolean enabled, boolean active) {
         var session = new TrainingSessionEntity(); session.setTitle(title); session.setType(TrainingType.GROUP);
         session.setStartTime(start); session.setDurationMinutes(60); session.setCoach(trainer);
-        session.setSchedule2Enabled(enabled); session.setSheetImportActive(active); em.persist(session);
+        session.setSchedule2Enabled(enabled); session.setScheduleActive(active); em.persist(session);
         var participant = new TrainingParticipantEntity(); participant.setSession(session); participant.setUser(student);
         participant.setAttendanceStatus(attendance); em.persist(participant); return participant;
     }

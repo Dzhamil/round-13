@@ -35,10 +35,15 @@ const refreshClient = axios.create({
 type RetriableRequestConfig = InternalAxiosRequestConfig & { authRetryAttempted?: boolean };
 
 const AUTH_BOOTSTRAP_ENDPOINTS = new Set([
+    "/auth/entry",
     "/auth/login",
-    "/auth/telegram-login",
-    "/auth/telegram-recovery-login",
-    "/auth/telegram-link",
+    "/auth/first-password",
+    "/auth/registration",
+    "/auth/registration/trainers",
+    "/auth/registration/trainer",
+    "/auth/password-recovery",
+    "/auth/password-recovery/trainers",
+    "/auth/password-recovery/complete",
 ]);
 
 export class AuthRequiredError extends Error {

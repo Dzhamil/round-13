@@ -4,6 +4,33 @@ import { installMockApi } from "../tests/e2e/support/mockApi";
 
 const blockedMessage = "Ваш аккаунт заблокирован. Вы не можете пользоваться приложением. Для разблокировки обратитесь к владельцу приложения.";
 
+test("manual user creation submits the generic nickname with phone and role", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("panelAccessToken", "qa-panel"));
+    await installMockApi(page);
+    let submitted: unknown;
+    await page.route("**/api/panel/users**", route => {
+        if (route.request().method() === "POST") {
+            submitted = route.request().postDataJSON();
+            return route.fulfill({ json: { userId: "new-user", issuedPassword: "Temporary-123" } });
+        }
+        return route.fulfill({ json: [] });
+    });
+    await page.goto("/admin/users");
+    await page.getByRole("button", { name: "Пропустить заставку" }).click();
+    await page.getByRole("button", { name: "+ Создать пользователя вручную", exact: true }).click();
+    await page.getByPlaceholder("Фамилия", { exact: true }).fill("Иванов");
+    await page.getByPlaceholder("Имя", { exact: true }).fill("Иван");
+    await page.getByPlaceholder("Отчество", { exact: true }).fill("Иванович");
+    await page.getByPlaceholder("Телефон", { exact: true }).fill("89990000001");
+    await page.getByPlaceholder("Никнейм, если есть", { exact: true }).fill("boxer");
+    await page.getByRole("button", { name: "Создать", exact: true }).click();
+    await expect(page.getByText("Temporary-123", { exact: true })).toBeVisible();
+    expect(submitted).toEqual({
+        surname: "Иванов", firstName: "Иван", patronymic: "Иванович", phone: "89990000001",
+        nickname: "boxer", generatePassword: true, roleCode: "ATHLETE",
+    });
+});
+
 test("block, unblock, delete cancellation and confirmation refresh the user list", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("panelAccessToken", "qa-panel"));
     await installMockApi(page);
@@ -40,8 +67,7 @@ test("block, unblock, delete cancellation and confirmation refresh the user list
     ]);
 });
 
-for (const telegram of [false, true]) {
-    test(`blocked ${telegram ? "Telegram" : "web"} login displays owner contact message`, async ({ page }) => {
+test("blocked web login displays owner contact message", async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem("accessToken", "obsolete-token"));
         await page.route("**/api/auth/*", route => {
             if (new URL(route.request().url()).pathname.endsWith("login")) {
@@ -49,19 +75,14 @@ for (const telegram of [false, true]) {
             }
             return route.fulfill({ status: 403, json: { code: "USER_BLOCKED", message: blockedMessage } });
         });
-        const hash = telegram ? `#${new URLSearchParams({ tgWebAppData: "user=%7B%22id%22%3A123%7D&hash=test",
-            tgWebAppVersion: "8.0", tgWebAppPlatform: "tdesktop" })}` : "";
-        await page.goto(`/auth${hash}`);
+        await page.goto("/auth");
         await page.getByRole("button", { name: "Пропустить заставку" }).click();
-        if (!telegram) {
-            await page.getByLabel("Телефон").fill("89991234567");
-            await page.getByLabel("Пароль").fill("password");
-            await page.getByRole("button", { name: "Войти", exact: true }).click();
-        }
+        await page.getByLabel("Телефон").fill("89991234567");
+        await page.getByLabel("Пароль").fill("password");
+        await page.getByRole("button", { name: "Войти", exact: true }).click();
         await expect(page.getByText(blockedMessage, { exact: true })).toBeVisible();
         expect(await page.evaluate(() => localStorage.getItem("accessToken"))).toBeNull();
-    });
-}
+});
 
 for (const restrictedAt of ["access", "refresh"] as const) {
     test(`blocked ${restrictedAt} token clears credentials and shows blocking notice`, async ({ page }) => {
@@ -72,7 +93,7 @@ for (const restrictedAt of ["access", "refresh"] as const) {
             localStorage.setItem("refreshToken", "old-refresh");
         });
         let refreshRequests = 0;
-        await page.route("**/api/**", async route => {
+        await page.route(url => url.pathname.startsWith("/api/"), async route => {
             const path = new URL(route.request().url()).pathname;
             if (path === "/api/auth/refresh") refreshRequests++;
             if (restrictedAt === "refresh" && path === "/api/account/me") {

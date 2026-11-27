@@ -75,7 +75,7 @@ test("admin and trainer flags show all four combinations and change independentl
     }
 });
 
-test("Telegram coaches tab renders server selection including an explicit admin trainer", async ({ page }) => {
+test("coaches tab renders server selection including an explicit admin trainer", async ({ page }) => {
     await authAs(page, "athlete");
     await installMockApi(page);
     let coachesRequested = false;
@@ -87,8 +87,7 @@ test("Telegram coaches tab renders server selection including an explicit admin 
                 avatarUrl: null, points: 0, statusLabel: "—", remainingTrainings: null }));
         return route.fulfill({ json: { items } });
     });
-    const hash = new URLSearchParams({ tgWebAppPlatform: "tdesktop", tgWebAppVersion: "8.0", tgWebAppData: "query_id=test&user=%7B%22id%22%3A123%7D&hash=test" });
-    await open(page, `/members#${hash}`);
+    await open(page, "/members");
     await page.getByRole("button", { name: "Тренеры", exact: true }).click();
     await expect(page.getByRole("button", { name: "Открыть карточку coach", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Открыть карточку admin-trainer", exact: true })).toBeVisible();

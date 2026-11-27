@@ -14,7 +14,7 @@ public interface TrainerStudentActivityRepository extends Repository<TrainingPar
     String ACTIVE_STUDENT_TRAININGS = """
             select p from TrainingParticipantEntity p join fetch p.session s
             where p.user.id = :studentId and s.coach.id = :trainerId
-              and s.schedule2Enabled = true and s.sheetImportActive = true
+              and s.schedule2Enabled = true and s.scheduleActive = true
             """;
 
     @Query(ACTIVE_STUDENT_TRAININGS + " order by s.startTime desc")

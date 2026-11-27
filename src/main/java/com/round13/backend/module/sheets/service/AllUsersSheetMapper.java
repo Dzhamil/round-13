@@ -21,7 +21,6 @@ public class AllUsersSheetMapper {
                 text(user.getNickname()), text(user.getPhone()), role, yes(user.isTrainer()),
                 yes("ADMIN".equals(role)), user.getStatus().name(),
                 profile != null && profileRules.isCompleted(profile, user) ? "Заполнен" : "Требуется верификация",
-                user.getTelegramUserId() == null ? "" : user.getTelegramUserId().toString(),
                 trainers, "Синхронизирован", syncedAt);
     }
 

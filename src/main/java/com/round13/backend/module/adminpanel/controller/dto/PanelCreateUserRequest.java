@@ -10,7 +10,7 @@ public record PanelCreateUserRequest(
         @NotBlank @Size(max = 128) String firstName,
         @NotBlank @Size(max = 128) String patronymic,
         @NotBlank @Size(max = 32) String phone,
-        @Size(max = 64) String telegramNickname,
+        @Size(max = 64) String nickname,
         String password,
         boolean generatePassword,
         @NotBlank @Pattern(regexp = "ATHLETE|COACH|ADMIN") String roleCode

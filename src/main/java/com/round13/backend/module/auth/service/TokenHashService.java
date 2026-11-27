@@ -15,13 +15,14 @@ import java.security.NoSuchAlgorithmException;
 @Service
 public class TokenHashService {
 
-    private final MessageDigest digest;
+    private final String algorithm;
 
     public TokenHashService(
             @Value("${security.refresh-token.hash-algorithm:SHA-256}") String algorithm
     ) {
         try {
-            this.digest = MessageDigest.getInstance(algorithm);
+            MessageDigest.getInstance(algorithm);
+            this.algorithm = algorithm;
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Invalid hash algorithm for refresh tokens", e);
         }
@@ -31,15 +32,12 @@ public class TokenHashService {
      * Хэширует raw-токен.
      */
     public String hash(String rawToken) {
-        byte[] bytes = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
-        return toHex(bytes);
+        try {
+            byte[] bytes = MessageDigest.getInstance(algorithm).digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(bytes);
+        } catch (NoSuchAlgorithmException invalidAlgorithm) {
+            throw new IllegalStateException("Refresh token hash algorithm unavailable", invalidAlgorithm);
+        }
     }
 
-    private String toHex(byte[] bytes) {
-        StringBuilder sb = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) {
-            sb.append(String.format("%02x", b));
-        }
-        return sb.toString();
-    }
 }

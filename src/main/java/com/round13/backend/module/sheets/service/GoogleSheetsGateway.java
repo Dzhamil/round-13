@@ -15,4 +15,5 @@ public interface GoogleSheetsGateway {
     void appendRows(GoogleSheetSpaceEntity space, String sheetName, List<List<Object>> rows);
     void replaceParticipantRows(GoogleSheetSpaceEntity space, List<List<Object>> participants, List<List<Object>> trainers);
     void replaceRows(GoogleSheetSpaceEntity space, String sheetName, List<List<Object>> rows);
+    void writeTrainerSchedule(GoogleSheetSpaceEntity space, String sheetName, TrainerScheduleSheetPlan plan);
 }

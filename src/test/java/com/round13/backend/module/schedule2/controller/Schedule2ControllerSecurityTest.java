@@ -1,5 +1,8 @@
 package com.round13.backend.module.schedule2.controller;
 
+import com.round13.backend.module.members.controller.TrainerRosterController;
+import com.round13.backend.module.members.service.TrainerRosterService;
+
 import com.round13.backend.domain.TrainingType;
 import com.round13.backend.module.adminpanel.errorjournal.capture.CriticalErrorCaptureService;
 import com.round13.backend.module.adminpanel.service.AdminPanelUserDetailsService;
@@ -30,7 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(Schedule2Controller.class)
+@WebMvcTest({Schedule2Controller.class, TrainerRosterController.class})
 @Import(SecurityConfig.class)
 class Schedule2ControllerSecurityTest {
     private static final String STUDENT = "00000000-0000-0000-0000-000000000001";
@@ -40,6 +43,7 @@ class Schedule2ControllerSecurityTest {
 
     @Autowired MockMvc mvc;
     @MockBean Schedule2Service service;
+    @MockBean TrainerRosterService roster;
     @MockBean ProfileAccessService profileAccess;
     @MockBean JwtService jwtService;
     @MockBean AdminPanelUserDetailsService adminPanelUsers;
@@ -83,6 +87,9 @@ class Schedule2ControllerSecurityTest {
         mvc.perform(post(TRAININGS)).andExpect(status().isForbidden());
         mvc.perform(put(TRAININGS + "/{id}/attendance", id)).andExpect(status().isForbidden());
         mvc.perform(post(TRAININGS + "/{id}/attendance/sync-to-sheets", id)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/trainer/students/schedule-roster")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/trainer/students/schedule-roster")).andExpect(status().isForbidden());
         verifyNoInteractions(service);
+        verifyNoInteractions(roster);
     }
 }
