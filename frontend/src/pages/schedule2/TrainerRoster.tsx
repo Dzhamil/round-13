@@ -5,6 +5,7 @@ import { TrainerAccessReview } from "./TrainerAccessReview";
 import { CreateStudentDialog } from "./CreateStudentDialog";
 import styles from "./Schedule2Page.module.css";
 import { usePageBack } from "../../shared/lib/PageBackAction";
+import { extractPhoneDigits, normalizeRussianPhone } from "../../shared/lib/phone";
 
 export function TrainerRoster({ people, requests, onReview, onSaved, onBack }: {
     people: RosterPerson[];
@@ -22,7 +23,11 @@ export function TrainerRoster({ people, requests, onReview, onSaved, onBack }: {
     const [creating, setCreating] = useState(false);
     usePageBack(onBack, pending !== null);
     const normalize = (value: string) => value.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
-    const visible = people.filter(person => normalize(person.name).includes(normalize(query)));
+    const textQuery = normalize(query);
+    const phoneQuery = /^[+\d()\s-]+$/.test(query)
+        ? extractPhoneDigits(normalizeRussianPhone(query) ?? query) : "";
+    const visible = people.filter(person => normalize(person.name).includes(textQuery)
+        || (phoneQuery !== "" && extractPhoneDigits(person.name).includes(phoneQuery)));
     const linked = people.filter(person => person.linked);
 
     async function toggle(person: RosterPerson, checked: boolean) {
@@ -65,7 +70,7 @@ export function TrainerRoster({ people, requests, onReview, onSaved, onBack }: {
             </> : <>
                 <button type="button" className={styles.command} disabled={pending !== null}
                     onClick={() => setCreating(true)}>Создать ученика</button>
-                <input type="search" className={styles.field} aria-label="Поиск по имени" placeholder="Поиск по имени"
+                <input type="search" className={styles.field} aria-label="Поиск по имени, телефону или нику" placeholder="Имя, телефон или ник"
                     value={query} onChange={event => setQuery(event.target.value)} />
                 <div className={styles.choiceList}>
                     {visible.length === 0 && <p>Никого не найдено</p>}

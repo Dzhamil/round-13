@@ -14,6 +14,7 @@ test("trainer adds pupils and creates a weekly training with attendance in its t
         { id: "a", name: "Анна Волкова", linked: false },
         { id: "b", name: "Иван Петров", linked: false },
         { id: "c", name: "Полина Орлова", linked: false },
+        { id: "d", name: "+79991234567 boxer", linked: false },
     ];
     await page.route("**/api/trainer/students/schedule-roster", async route => {
         if (route.request().method() === "POST") {
@@ -59,12 +60,19 @@ test("trainer adds pupils and creates a weekly training with attendance in its t
     expect(addBox!.x + addBox!.width).toBeLessThanOrEqual(createBox!.x);
     await add.click();
     await page.getByRole("tab", { name: "Добавить", exact: true }).click();
-    await expect(page.getByRole("searchbox", { name: "Поиск по имени" })).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Поиск по имени, телефону или нику" });
+    await expect(search).toBeVisible();
+    for (const query of ["+7 (999) 123-45-67", "8 (999) 123-45-67", "9991234567", "123-45-67", "BOXER"]) {
+        await search.fill(query);
+        await expect(page.getByRole("checkbox")).toHaveCount(1);
+        await expect(page.getByRole("checkbox", { name: "+79991234567 boxer", exact: true })).toBeVisible();
+    }
+    await search.fill("");
     await page.screenshot({ path: info.outputPath("roster-add.png"), fullPage: true });
-    await page.getByRole("searchbox", { name: "Поиск по имени" }).fill("Анна");
+    await search.fill("Анна");
     await page.getByRole("checkbox", { name: "Анна Волкова" }).check();
     await expect(page.getByRole("checkbox", { name: "Анна Волкова" })).toBeEnabled();
-    await page.getByRole("searchbox", { name: "Поиск по имени" }).fill("");
+    await search.fill("");
     await page.getByRole("checkbox", { name: "Иван Петров" }).check();
     await expect(page.getByRole("checkbox", { name: "Иван Петров" })).toBeEnabled();
     await page.getByRole("tab", { name: "Мои ученики", exact: true }).click();

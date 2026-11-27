@@ -6,6 +6,9 @@ import com.round13.backend.module.members.repo.UserTrainerLinkRepository;
 import com.round13.backend.module.profile.repo.ProfileRepository;
 import com.round13.backend.module.user.repo.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -19,7 +22,81 @@ class TrainerRosterServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final UserTrainerLinkRepository links = mock(UserTrainerLinkRepository.class);
     private final UserTrainerLinkMapper mapper = mock(UserTrainerLinkMapper.class);
-    private final TrainerRosterService roster = new TrainerRosterService(users, links, mock(ProfileRepository.class), mapper);
+    private final ProfileRepository profiles = mock(ProfileRepository.class);
+    private final TrainerRosterService roster = new TrainerRosterService(users, links, profiles, mapper);
+
+    @Test
+    void profileNameTakesPriorityOverPhoneAndNickname() {
+        var student = user("ATHLETE");
+        student.setPhone("+79991234567");
+        student.setNickname("boxer");
+        var profile = new ProfileEntity();
+        profile.setUser(student);
+        profile.setSurname(" Иванов ");
+        profile.setFirstName(" Иван ");
+        profile.setPatronymic(" Иванович ");
+        profile.setFullName("Прежнее имя");
+        when(profiles.findByUserIdIn(List.of(student.getId()))).thenReturn(List.of(profile));
+
+        assertThat(listStudent(student).name()).isEqualTo("Иванов Иван Иванович");
+    }
+
+    @Test
+    void legacyProfileFullNameStillTakesPriority() {
+        var student = user("ATHLETE");
+        student.setPhone("+79991234567");
+        var profile = new ProfileEntity();
+        profile.setUser(student);
+        profile.setFullName(" Иванов Иван Иванович ");
+        when(profiles.findByUserIdIn(List.of(student.getId()))).thenReturn(List.of(profile));
+
+        assertThat(listStudent(student).name()).isEqualTo("Иванов Иван Иванович");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void missingProfileNameShowsPhoneThenNickname(String missingName) {
+        var student = user("ATHLETE");
+        student.setPhone(" +79991234567 ");
+        student.setNickname(" boxer ");
+        var profile = new ProfileEntity();
+        profile.setUser(student);
+        profile.setSurname(missingName);
+        profile.setFirstName(missingName);
+        profile.setPatronymic(missingName);
+        profile.setFullName(missingName);
+        when(profiles.findByUserIdIn(List.of(student.getId()))).thenReturn(List.of(profile));
+
+        assertThat(listStudent(student).name()).isEqualTo("+79991234567 boxer");
+    }
+
+    @Test
+    void missingProfileShowsPhoneThenNickname() {
+        var student = user("ATHLETE");
+        student.setPhone("+79991234567");
+        student.setNickname("boxer");
+
+        assertThat(listStudent(student).name()).isEqualTo("+79991234567 boxer");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void missingNicknameShowsOnlyPhone(String nickname) {
+        var student = user("ATHLETE");
+        student.setPhone("+79991234567");
+        student.setNickname(nickname);
+
+        assertThat(listStudent(student).name()).isEqualTo("+79991234567");
+    }
+
+    private TrainerRosterService.Person listStudent(UserEntity student) {
+        var coach = user("COACH");
+        when(users.findByIdWithRole(coach.getId())).thenReturn(Optional.of(coach));
+        when(users.findAllWithRole()).thenReturn(List.of(coach, student));
+        return roster.list(coach.getId()).getFirst();
+    }
 
     @Test
     void addsOnlyNewSelectionsForCurrentTrainer() {

@@ -119,7 +119,9 @@ public class TrainerRosterService {
             if (!name.isEmpty()) return name;
             if (profile.getFullName() != null && !profile.getFullName().isBlank()) return profile.getFullName().trim();
         }
-        return user.getNickname() == null || user.getNickname().isBlank()
-                ? "Участник " + user.getId().toString().substring(0, 8) : user.getNickname().trim();
+        var identity = Arrays.asList(user.getPhone(), user.getNickname()).stream()
+                .filter(Objects::nonNull).map(String::trim).filter(part -> !part.isEmpty())
+                .collect(Collectors.joining(" "));
+        return identity.isEmpty() ? "Участник " + user.getId().toString().substring(0, 8) : identity;
     }
 }
