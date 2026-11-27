@@ -117,7 +117,6 @@ public class TrainerRosterService {
             var name = String.join(" ", Arrays.asList(profile.getSurname(), profile.getFirstName(), profile.getPatronymic())
                     .stream().filter(Objects::nonNull).map(String::trim).filter(part -> !part.isEmpty()).toList());
             if (!name.isEmpty()) return name;
-            if (profile.getFullName() != null && !profile.getFullName().isBlank()) return profile.getFullName().trim();
         }
         var identity = Arrays.asList(user.getPhone(), user.getNickname()).stream()
                 .filter(Objects::nonNull).map(String::trim).filter(part -> !part.isEmpty())

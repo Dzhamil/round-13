@@ -42,15 +42,16 @@ class TrainerRosterServiceTest {
     }
 
     @Test
-    void legacyProfileFullNameStillTakesPriority() {
+    void legacyDisplayNameDoesNotReplaceMissingFioFields() {
         var student = user("ATHLETE");
         student.setPhone("+79991234567");
+        student.setNickname("boxer");
         var profile = new ProfileEntity();
         profile.setUser(student);
-        profile.setFullName(" Иванов Иван Иванович ");
+        profile.setFullName("boxer");
         when(profiles.findByUserIdIn(List.of(student.getId()))).thenReturn(List.of(profile));
 
-        assertThat(listStudent(student).name()).isEqualTo("Иванов Иван Иванович");
+        assertThat(listStudent(student).name()).isEqualTo("+79991234567 boxer");
     }
 
     @ParameterizedTest
