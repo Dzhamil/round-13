@@ -102,7 +102,56 @@ Preserve users, roles, credentials, training data, Google configuration,
 TLS certificates and unrelated virtual hosts. Installation keeps restricted
 binary/config rollback artifacts. The V62 schema change is additive.
 
-## Implementation Status
+## Verified Release, 2026-12-15
 
-Implementation and scoped validation are in progress. No deployment is
-claimed until the release receipt and live correlation checks are recorded.
+Deployed and pushed release `20261215-2309fee0`, source commit
+`2309fee02abc51987a08219aa8f12c0fa2a4a006`, on the existing
+`feature/schedule2-trainer-roster-and-creation` branch. No merge to `dev`
+is claimed. `/opt/round13/release.json` matches the installed JAR and index
+hashes. Public HTTPS health returns UP. Nginx syntax, logrotate configuration,
+systemd log access and Flyway V62 were checked on the actual server.
+User/phone/password/role/trainer/credential-epoch fingerprints are unchanged.
+
+Validation evidence:
+
+- Backend suite: 361 discovered, 344 passed, 17 environment-gated skips,
+  zero failures/errors; package build passed. Both production builds passed.
+- Browser suite: 30 mobile/desktop diagnostic and auth cases passed,
+  including a real 15-second timeout, lost connection, server error,
+  persistent redelivery, unavailable storage and secret redaction.
+- Isolated PostgreSQL schema/history copy: revoked user-table access only
+  in the temporary database. Nginx and the new JAR returned a real 500;
+  UUID `38178f51-ef23-4138-8bd4-7e7fe37e5886` appeared in proxy/backend logs
+  and both journal sources, with the backend failure stage and stack.
+  Duplicate report delivery added no row. Temporary processes/database
+  were removed; production database permissions were never changed.
+- Production mobile browser: deliberately changed only the test request's
+  phone body to invalid input. UUID `0ec8d614-9004-4117-a2bc-30c063b91814`
+  matched request, response, proxy/backend logs and journal row at
+  `phone_normalization`, code `INVALID_PHONE_FORMAT`, HTTP 400.
+  A normal existing-number request then reached PASSWORD, HTTP 200,
+  without attempting a password or changing credentials.
+- Production JavaScript error: original UUID
+  `392fb739-62d5-4aeb-8d86-b71ef6b88413`, delivery HTTP UUID
+  `8b938d63-1e2b-4ab9-9c21-758c14df843b`. Backend logs explicitly link
+  the two attempts; the stored event retains the original UUID, sanitized
+  stack and frontend version `2309fee02abc`. Both deliveries returned 204,
+  with exactly one event row. Private maps exist; public map requests return
+  404. No journal events older than 15 days remain after scheduled cleanup.
+
+The production browser harness used a temporary SSH SOCKS route over `en0`
+because this workstation's default network route timed out. TLS verification
+remained enabled. Direct public curl checks over `en0` also passed. This is
+not a claim that every end user's network was tested. The tunnel was closed.
+
+Server evidence: `/var/lib/round13/releases/20261215-2309fee0/production-check.json`
+and `/var/lib/round13/diagnostics-check-20261215/postgres-check-result.json`.
+Restricted rollback artifacts are under
+`/var/lib/round13/deployment-backups/20261215-2309fee0`.
+
+For a future release, build from committed source, then run
+`node ops/diagnostics/prepare.mjs <private-output-dir> <previous-receipt.json> <previous-locations-sha256>`.
+It excludes source maps from public files, retains them privately and emits
+checksums/source archive/receipt. The current installer intentionally accepts
+only the reviewed previous schema plus additive V62; a future migration must
+receive its own review rather than bypassing that guard.
