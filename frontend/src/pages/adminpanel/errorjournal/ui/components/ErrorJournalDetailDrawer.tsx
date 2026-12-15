@@ -65,6 +65,9 @@ export function ErrorJournalDetailDrawer(props: Props) {
                             <dt>Path</dt><dd>{valueOrDash(detail.requestPath)}</dd>
                             <dt>Query</dt><dd>{valueOrDash(detail.queryString)}</dd>
                             <dt>Request ID</dt><dd>{valueOrDash(detail.requestId)}</dd>
+                            <dt>Этап</dt><dd>{valueOrDash(detail.diagnosticStage)}</dd>
+                            <dt>Время, мс</dt><dd>{valueOrDash(detail.durationMs)}</dd>
+                            <dt>Версия</dt><dd>{valueOrDash(detail.appVersion)}</dd>
                             <dt>Fingerprint</dt><dd>{detail.fingerprint}</dd>
                             <dt>Actor</dt><dd>{valueOrDash(detail.actorUserId)}</dd>
                             <dt>Panel admin</dt><dd>{valueOrDash(detail.panelAdminId)}</dd>

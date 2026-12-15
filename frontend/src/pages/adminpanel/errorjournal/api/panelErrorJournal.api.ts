@@ -52,6 +52,9 @@ export type ErrorJournalDetail = ErrorJournalListItem & {
     resolutionNote: string | null;
     resolvedAt: string | null;
     resolvedByUserId: string | null;
+    diagnosticStage?: string | null;
+    durationMs?: number | null;
+    appVersion?: string | null;
 };
 
 const RESPONSE_ERROR = "Некорректный ответ сервера журнала ошибок";
@@ -147,6 +150,9 @@ function parseDetail(value: unknown): ErrorJournalDetail {
         resolutionNote: item.resolutionNote,
         resolvedAt: item.resolvedAt,
         resolvedByUserId: item.resolvedByUserId,
+        diagnosticStage: typeof item.diagnosticStage === "string" ? item.diagnosticStage : null,
+        durationMs: typeof item.durationMs === "number" ? item.durationMs : null,
+        appVersion: typeof item.appVersion === "string" ? item.appVersion : null,
     };
 }
 

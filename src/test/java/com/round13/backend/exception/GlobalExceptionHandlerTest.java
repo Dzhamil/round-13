@@ -13,7 +13,8 @@ import static org.mockito.Mockito.verify;
 class GlobalExceptionHandlerTest {
 
     private final CriticalErrorCaptureService captureService = mock(CriticalErrorCaptureService.class);
-    private final GlobalExceptionHandler handler = new GlobalExceptionHandler(captureService);
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler(captureService,
+            new com.round13.backend.module.adminpanel.errorjournal.sanitize.ErrorJournalSanitizer());
 
     @Test
     void missingResourceReturnsNotFoundWithoutCriticalErrorCapture() {

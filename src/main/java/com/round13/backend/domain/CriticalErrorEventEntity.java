@@ -83,6 +83,18 @@ public class CriticalErrorEventEntity {
     @Column(name = "request_id", length = 128)
     private String requestId;
 
+    @Column(name = "client_event_id", unique = true)
+    private UUID clientEventId;
+
+    @Column(name = "diagnostic_stage", length = 64)
+    private String diagnosticStage;
+
+    @Column(name = "duration_ms")
+    private Long durationMs;
+
+    @Column(name = "app_version", length = 64)
+    private String appVersion;
+
     @Column(name = "fingerprint", nullable = false, length = 128)
     private String fingerprint;
 

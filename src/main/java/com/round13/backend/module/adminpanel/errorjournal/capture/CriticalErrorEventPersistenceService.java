@@ -15,6 +15,6 @@ public class CriticalErrorEventPersistenceService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public CriticalErrorEventEntity save(CriticalErrorEventEntity event) {
-        return repository.save(event);
+        return repository.saveAndFlush(event);
     }
 }

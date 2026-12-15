@@ -1,6 +1,8 @@
 package com.round13.backend.module.adminpanel.errorjournal.capture;
 
 import com.round13.backend.domain.CriticalErrorEventEntity;
+import com.round13.backend.logging.DiagnosticContext;
+import org.slf4j.MDC;
 import com.round13.backend.domain.CriticalErrorSeverity;
 import com.round13.backend.domain.CriticalErrorSource;
 import com.round13.backend.domain.CriticalErrorStatus;
@@ -51,7 +53,7 @@ public class CriticalErrorEventFactory {
         event.setRequestMethod(method);
         event.setRequestPath(path);
         event.setQueryString(queryString);
-        event.setRequestId(sanitizer.shortValue(request.getHeader(REQUEST_ID_HEADER), 128));
+        applyDiagnostics(event, request);
         event.setRemoteAddr(sanitizer.remoteAddr(request.getRemoteAddr()));
         event.setUserAgent(sanitizer.userAgent(request.getHeader("User-Agent")));
         event.setFingerprint(fingerprintService.fingerprint(
@@ -73,17 +75,17 @@ public class CriticalErrorEventFactory {
 
         CriticalErrorEventEntity event = new CriticalErrorEventEntity();
         event.setOccurredAt(OffsetDateTime.now());
-        event.setSeverity(CriticalErrorSeverity.ERROR);
+        event.setSeverity(httpStatus >= 500 ? CriticalErrorSeverity.ERROR : CriticalErrorSeverity.CLIENT_ERROR);
         event.setSource(CriticalErrorSource.BACKEND);
         event.setStatus(CriticalErrorStatus.OPEN);
-        event.setErrorCode("HTTP_" + httpStatus);
+        event.setErrorCode(MDC.get("errorCode") == null ? "HTTP_" + httpStatus : MDC.get("errorCode"));
         event.setHttpStatus(httpStatus);
         event.setErrorType("HTTP_STATUS");
-        event.setMessage("HTTP " + httpStatus + " response without captured exception");
+        event.setMessage("HTTP " + httpStatus + " at stage " + MDC.get("diagnosticStage"));
         event.setRequestMethod(method);
         event.setRequestPath(path);
         event.setQueryString(sanitizer.queryString(request.getQueryString()));
-        event.setRequestId(sanitizer.shortValue(request.getHeader(REQUEST_ID_HEADER), 128));
+        applyDiagnostics(event, request);
         event.setRemoteAddr(sanitizer.remoteAddr(request.getRemoteAddr()));
         event.setUserAgent(sanitizer.userAgent(request.getHeader("User-Agent")));
         event.setFingerprint(fingerprintService.fingerprint(
@@ -101,6 +103,16 @@ public class CriticalErrorEventFactory {
 
     private String exceptionClass(Throwable throwable) {
         return throwable == null ? null : sanitizer.shortValue(throwable.getClass().getName(), 256);
+    }
+
+    private void applyDiagnostics(CriticalErrorEventEntity event, HttpServletRequest request) {
+        Object id = request.getAttribute(DiagnosticContext.REQUEST_ID);
+        event.setRequestId(sanitizer.shortValue(id == null ? request.getHeader(REQUEST_ID_HEADER) : id.toString(), 128));
+        event.setDiagnosticStage(sanitizer.shortValue(MDC.get("diagnosticStage"), 64));
+        Object started = request.getAttribute("diagnosticStartedNanos");
+        event.setDurationMs(started instanceof Long nanos ? Math.max(0, (System.nanoTime() - nanos) / 1_000_000) : null);
+        event.setAppVersion(sanitizer.shortValue(System.getProperty("round13.release",
+                System.getenv().getOrDefault("ROUND13_RELEASE", "unknown")), 64));
     }
 
     private String exceptionSimpleName(Throwable throwable) {

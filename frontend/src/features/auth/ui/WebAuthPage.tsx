@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { isAxiosError } from "axios";
+import { apiErrorMessage } from "../../../shared/diagnostics/apiDiagnostics";
 import { appStyles } from "../../../app/app.styles";
 import ErrorText from "../../../shared/ui/ErrorText";
 import { Button } from "../../../shared/ui/Button";
@@ -78,8 +78,7 @@ export function WebAuthPage() {
             }
             await signIn(number);
         } catch (cause) {
-            setError(isAxiosError(cause) ? cause.response?.data?.message ?? "Не удалось войти. Проверьте данные."
-                : "Не удалось войти. Попробуйте ещё раз.");
+            setError(apiErrorMessage(cause, "Не удалось войти. Повторите попытку."));
         } finally { setIsLoading(false); }
     }
 

@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface CriticalErrorEventRepository extends JpaRepository<CriticalErrorEventEntity, UUID>,
         JpaSpecificationExecutor<CriticalErrorEventEntity> {
+    boolean existsByClientEventId(UUID clientEventId);
 }

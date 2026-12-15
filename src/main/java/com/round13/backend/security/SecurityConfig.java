@@ -1,6 +1,7 @@
 package com.round13.backend.security;
 
 import com.round13.backend.module.profile.service.ProfileAccessService;
+import com.round13.backend.logging.DiagnosticContext;
 import com.round13.backend.module.adminpanel.service.AdminPanelUserDetailsService;
 import com.round13.backend.module.user.repo.UserRepository;
 import com.round13.backend.security.jwt.JwtAuthenticationFilter;
@@ -172,6 +173,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/ping").permitAll()
                 // web authentication
                 .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/diagnostics/client-events").permitAll()
                 .requestMatchers("/api/auth/registration", "/api/auth/registration/**").permitAll()
                 .requestMatchers("/api/auth/password-recovery", "/api/auth/password-recovery/**").permitAll()
                 .requestMatchers("/api/trainer/access-requests", "/api/trainer/access-requests/**").hasAnyRole(COACH_OR_ADMIN_ROLES)
@@ -219,6 +221,7 @@ public class SecurityConfig {
             String code,
             String message
     ) throws IOException {
+        DiagnosticContext.error(code);
         response.setStatus(status.value());
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

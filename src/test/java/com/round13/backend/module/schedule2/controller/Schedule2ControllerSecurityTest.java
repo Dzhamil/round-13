@@ -44,6 +44,7 @@ class Schedule2ControllerSecurityTest {
     @Autowired MockMvc mvc;
     @MockBean Schedule2Service service;
     @MockBean TrainerRosterService roster;
+    @MockBean com.round13.backend.module.members.service.TrainerStudentRegistration studentRegistration;
     @MockBean ProfileAccessService profileAccess;
     @MockBean JwtService jwtService;
     @MockBean AdminPanelUserDetailsService adminPanelUsers;

@@ -26,7 +26,7 @@ class NewDatabaseMigrationTest {
             try {
                 var migration = Flyway.configure().dataSource(url, "round13_test", "round13_test")
                         .locations("classpath:db/migration").load();
-                assertThat(migration.migrate().migrationsExecuted).isEqualTo(3);
+                assertThat(migration.migrate().migrationsExecuted).isEqualTo(4);
                 migration.validate();
                 try (var connection = DriverManager.getConnection(url, "round13_test", "round13_test");
                      var query = connection.createStatement(); var rows = query.executeQuery("""

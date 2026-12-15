@@ -27,4 +27,9 @@ class ErrorJournalSanitizerTest {
 
         assertThat(sanitizer.message(value)).hasSize(1000);
     }
+
+    @Test void redactsQuotedCredentialsAndPhoneNumbers() {
+        assertThat(sanitizer.message("{\"password\":\"a secret with spaces\",\"phone\":\"+7 (999) 123-45-67\"}"))
+                .contains("[redacted]").doesNotContain("a secret", "999", "123-45-67");
+    }
 }

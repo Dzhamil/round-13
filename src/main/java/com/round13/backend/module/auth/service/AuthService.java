@@ -1,6 +1,7 @@
 package com.round13.backend.module.auth.service;
 
 import com.round13.backend.domain.RefreshTokenEntity;
+import com.round13.backend.logging.DiagnosticContext;
 import com.round13.backend.domain.UserEntity;
 import com.round13.backend.exception.BusinessException;
 import com.round13.backend.exception.ErrorCode;
@@ -47,15 +48,24 @@ public class AuthService {
 
     @Transactional
     public AuthTokensResponse loginByPhoneAndPassword(PhonePasswordLoginRequest request, String origin) {
+        DiagnosticContext.stage("login_phone_normalization");
         String phone = phoneNormalizer.normalize(request.phone())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
+        DiagnosticContext.stage("login_rate_limit");
         rateLimiter.acquire(AccessRateLimiter.Action.LOGIN, phone, origin);
+        DiagnosticContext.stage("login_account_lookup");
         UserEntity user = userRepository.findByPhoneWithRoleForUpdate(phone).orElse(null);
-        if (user == null) return AuthTokensResponse.pending(webAccess.resume(phone, request.password()));
+        if (user == null) {
+            DiagnosticContext.stage("login_registration_resume");
+            return AuthTokensResponse.pending(webAccess.resume(phone, request.password()));
+        }
+        DiagnosticContext.stage("login_password_check");
         if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
+        DiagnosticContext.stage("login_account_state");
         validateUserForAuth(user);
+        DiagnosticContext.stage("login_issue_tokens");
         return issueTokens(user);
     }
 

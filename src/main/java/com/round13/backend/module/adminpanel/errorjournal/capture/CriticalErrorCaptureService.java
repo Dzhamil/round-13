@@ -30,7 +30,9 @@ public class CriticalErrorCaptureService {
             persistenceService.save(event);
             request.setAttribute(CAPTURED_REQUEST_ATTRIBUTE, Boolean.TRUE);
         } catch (RuntimeException ex) {
-            log.warn("Failed to persist critical error journal event", ex);
+            log.warn("Failed to persist critical error journal event originalType={} captureType={} stage={}",
+                    throwable == null ? "unknown" : throwable.getClass().getName(), ex.getClass().getName(),
+                    org.slf4j.MDC.get("diagnosticStage"));
         }
     }
 
@@ -40,7 +42,8 @@ public class CriticalErrorCaptureService {
             persistenceService.save(event);
             request.setAttribute(CAPTURED_REQUEST_ATTRIBUTE, Boolean.TRUE);
         } catch (RuntimeException ex) {
-            log.warn("Failed to persist critical error journal status event", ex);
+            log.warn("Failed to persist critical error journal status event status={} captureType={} stage={}",
+                    httpStatus, ex.getClass().getName(), org.slf4j.MDC.get("diagnosticStage"));
         }
     }
 }

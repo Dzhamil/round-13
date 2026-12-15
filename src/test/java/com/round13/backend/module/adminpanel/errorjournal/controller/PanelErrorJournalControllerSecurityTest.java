@@ -109,7 +109,7 @@ class PanelErrorJournalControllerSecurityTest {
                 null,
                 "fixed",
                 OffsetDateTime.now(),
-                UUID.randomUUID()
+                UUID.randomUUID(), null, null, null
         );
     }
 }

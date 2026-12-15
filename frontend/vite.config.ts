@@ -18,6 +18,7 @@ const useHttps = process.env.VITE_DEV_HTTPS !== "false";
 export default defineConfig({
     plugins: [react()],
     define: { "import.meta.env.VITE_RELEASE": JSON.stringify(buildRelease()) },
+    build: { sourcemap: "hidden" },
     server: {
         host: HOST,
         port: 5173,

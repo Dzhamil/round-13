@@ -5,6 +5,8 @@ import com.round13.backend.domain.UserEntity;
 import com.round13.backend.exception.ErrorCode;
 import com.round13.backend.module.user.repo.UserRepository;
 import com.round13.backend.security.JwtService;
+import com.round13.backend.security.exception.JwtException;
+import com.round13.backend.logging.DiagnosticContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -64,11 +66,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
+            DiagnosticContext.stage("access_token_validation");
             if (!authenticate(request, response, token)) {
                 return;
             }
-        } catch (RuntimeException ex) {
+        } catch (JwtException ex) {
             SecurityContextHolder.clearContext();
+            DiagnosticContext.stage("access_token_rejected");
+            DiagnosticContext.error("INVALID_ACCESS_TOKEN");
         }
 
         filterChain.doFilter(request, response);
@@ -159,6 +164,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void writeError(HttpServletResponse response, ErrorCode errorCode) throws IOException {
+        DiagnosticContext.error(errorCode.getCode());
         HttpStatus status = errorCode.getHttpStatus();
         response.setStatus(status.value());
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

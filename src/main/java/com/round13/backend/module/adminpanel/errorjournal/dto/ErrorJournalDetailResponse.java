@@ -31,6 +31,9 @@ public record ErrorJournalDetailResponse(
         String userAgent,
         String resolutionNote,
         OffsetDateTime resolvedAt,
-        UUID resolvedByUserId
+        UUID resolvedByUserId,
+        String diagnosticStage,
+        Long durationMs,
+        String appVersion
 ) {
 }

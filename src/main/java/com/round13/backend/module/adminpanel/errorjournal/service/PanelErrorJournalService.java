@@ -169,7 +169,10 @@ public class PanelErrorJournalService {
                 event.getUserAgent(),
                 event.getResolutionNote(),
                 event.getResolvedAt(),
-                event.getResolvedByUserId()
+                event.getResolvedByUserId(),
+                event.getDiagnosticStage(),
+                event.getDurationMs(),
+                event.getAppVersion()
         );
     }
 

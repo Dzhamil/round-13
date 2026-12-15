@@ -30,9 +30,22 @@ spring:
       max-request-size: 8MB
 
 logging:
+  file:
+    name: ${ROUND13_LOG_FILE:./logs/round13.log}
+  pattern:
+    level: "%5p requestId=%X{requestId:-none}"
+  logback:
+    rollingpolicy:
+      max-history: 15
+      clean-history-on-start: true
+      max-file-size: 50MB
+      total-size-cap: 0B
   level:
     org.flywaydb: info
     org.springframework.jdbc.datasource: info
+
+server:
+  forward-headers-strategy: native
 
 app:
   jwt:

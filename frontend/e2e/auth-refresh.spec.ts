@@ -183,6 +183,7 @@ test("clears tokens and redirects to auth when refresh fails", async ({ page }) 
 });
 
 test("does not run refresh loop for web login 401", async ({ page }) => {
+    await page.route("**/api/auth/entry", route => route.fulfill({ json: { step: "PASSWORD" } }));
     await installReducedMotion(page);
     const state = createRouteState();
     await installApiRoutes(page, state, {
@@ -195,6 +196,7 @@ test("does not run refresh loop for web login 401", async ({ page }) => {
     const phoneInput = page.getByLabel("Телефон");
     await expect(phoneInput).toBeVisible();
     await phoneInput.fill("89393930920");
+    await page.getByRole("button", { name: "Продолжить", exact: true }).click();
     await page.getByLabel("Пароль").fill("web-password");
     await page.getByRole("button", { name: "Войти", exact: true }).click();
 

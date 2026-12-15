@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
+import { instrumentAxios } from "../diagnostics/instrumentAxios";
 import {
     clearAuthTokens,
     getAccessToken,
@@ -33,6 +34,9 @@ const refreshClient = axios.create({
 });
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { authRetryAttempted?: boolean };
+
+instrumentAxios(http);
+instrumentAxios(refreshClient, "auth_refresh");
 
 const AUTH_BOOTSTRAP_ENDPOINTS = new Set([
     "/auth/entry",

@@ -104,4 +104,13 @@ class JwtAuthenticationFilterDeletedUserTest {
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         verifyNoInteractions(jwtService, userRepository);
     }
+
+    @Test
+    void unexpectedInfrastructureFailureIsNotSilentlyTurnedIntoAnonymousAccess() {
+        var request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer test-token");
+        when(jwtService.validateAndParse("test-token")).thenThrow(new IllegalStateException("infrastructure unavailable"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> filter.doFilter(request,
+                new MockHttpServletResponse(), new MockFilterChain())).isInstanceOf(IllegalStateException.class);
+    }
 }

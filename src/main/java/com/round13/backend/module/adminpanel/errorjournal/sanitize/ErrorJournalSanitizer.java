@@ -18,8 +18,9 @@ public class ErrorJournalSanitizer {
     private static final Pattern BEARER_TOKEN = Pattern.compile("(?i)bearer\\s+[a-z0-9._~+/=-]+");
     private static final Pattern JWT_LIKE = Pattern.compile("\\beyJ[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+\\b");
     private static final Pattern SECRET_ASSIGNMENT = Pattern.compile(
-            "(?i)(password|pass|token|secret|authorization|cookie|signature|hash|initData|payment|card)(\\s*[=:]\\s*)([^\\s,&]+)"
+            "(?i)([\"']?(?:password|pass|token|secret|authorization|cookie|signature|hash|initData|payment|card)[\"']?\\s*[=:]\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s,&}]+)"
     );
+    private static final Pattern PHONE = Pattern.compile("(?<![\\w])(?:\\+?[78][ ()-]*)?(?:\\d[ ()-]*){10,11}(?![\\w])");
     private static final Set<String> SENSITIVE_KEY_PARTS = Set.of(
             "token",
             "authorization",
@@ -118,7 +119,8 @@ public class ErrorJournalSanitizer {
         String sanitized = removeControlChars(value);
         sanitized = BEARER_TOKEN.matcher(sanitized).replaceAll("Bearer " + REDACTED);
         sanitized = JWT_LIKE.matcher(sanitized).replaceAll(REDACTED);
-        sanitized = SECRET_ASSIGNMENT.matcher(sanitized).replaceAll("$1$2" + REDACTED);
+        sanitized = SECRET_ASSIGNMENT.matcher(sanitized).replaceAll("$1" + REDACTED);
+        sanitized = PHONE.matcher(sanitized).replaceAll(REDACTED);
         return truncate(sanitized, maxLength);
     }
 
